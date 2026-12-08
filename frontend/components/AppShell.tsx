@@ -15,6 +15,7 @@ const userLinks: NavItem[] = [
   { href: "/notifications", label: "Inbox", icon: "✉" },
   { href: "/ask", label: "Assistant", icon: "◎" },
   { href: "/track-record", label: "Track record", icon: "◔" },
+  { href: "/macro", label: "Macro", icon: "◷" },
   { href: "/reports", label: "Reports", icon: "▤" },
   { href: "/agents", label: "My Agents", icon: "⚗" },
 ];
