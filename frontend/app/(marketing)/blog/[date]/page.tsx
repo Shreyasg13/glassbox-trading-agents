@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api";
 import type { CasebookPost } from "@/lib/types";
 import { CaseCard } from "@/components/blog/CaseCard";
+import { Comments } from "@/components/blog/Comments";
 import { LeanHeatmap, OutcomeBars, PostHero, Takeaways, postFacts } from "@/components/blog/visuals";
 
 /** One day's casebook post: every reviewed stock with the analysts' labelled reasoning. */
@@ -36,6 +37,7 @@ export default function BlogPostPage() {
               <CaseCard key={c.symbol} c={c} />
             ))}
           </div>
+          <Comments day={date} />
           <p className="mt-sp8 text-[11px] leading-relaxed text-t3">{q.data.disclaimer}</p>
         </>
       )}

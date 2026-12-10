@@ -167,3 +167,19 @@ studio_drafts_table = Table(
     Column("updated_at", String, nullable=False),
     Index("ix_studio_drafts_date", "date"),
 )
+
+
+# ---- Blog comments (app/comments.py) ----
+# Reader comments under each daily casebook post. Public to read, anonymous to write (name is a free label, not an identity).
+# status: visible | hidden. The owner hides abuse from the admin API; rows are never hard-deleted.
+blog_comments_table = Table(
+    "blog_comments",
+    migrated_metadata,
+    Column("id", String, primary_key=True),
+    Column("day", String, nullable=False),  # the casebook day, YYYY-MM-DD
+    Column("name", String, nullable=False),
+    Column("body", Text, nullable=False),
+    Column("status", String, nullable=False),
+    Column("created_at", String, nullable=False),
+    Index("ix_blog_comments_day_created", "day", "created_at"),
+)
