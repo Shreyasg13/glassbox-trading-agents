@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from .. import casebook, db, editorial, studio
+from .. import casebook, comments, db, editorial, studio
 from ..auth import TokenPayload, require_admin
 from ..rate_limit import rate_limit_admin_mutations
 
@@ -62,3 +62,16 @@ async def set_status(item_id: str, body: StatusRequest, user: TokenPayload = Dep
         raise HTTPException(status_code=404, detail="No recap or editorial pick with that id")
     db.log_audit(user.sub, f"studio.{item['kind']}.{body.status}", "studio", item_id, {})
     return item
+
+
+class CommentStatus(BaseModel):
+    status: Literal["visible", "hidden"]
+
+
+@router.post("/comments/{comment_id}")
+async def moderate_comment(comment_id: str, body: CommentStatus, user: TokenPayload = Depends(require_admin)) -> dict[str, Any]:
+    """Hide (or restore) a reader comment on the blog. Nothing is deleted."""
+    if not await run_in_threadpool(comments.set_status, comment_id, body.status):
+        raise HTTPException(status_code=404, detail="No such comment")
+    db.log_audit(user.sub, f"comment.{body.status}", "comment", comment_id, {})
+    return {"id": comment_id, "status": body.status}

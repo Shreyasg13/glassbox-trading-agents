@@ -3,13 +3,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
 
-from .. import casebook, disclaimer, scoring, studio
+from .. import casebook, comments, disclaimer, scoring, studio
 from ..auth import require_role
+from ..rate_limit import SlidingWindowLimiter, client_key
 
 router = APIRouter(prefix="/api/public", tags=["public"])
+
+_comment_minute = SlidingWindowLimiter(3, window_s=60.0, detail="You are commenting too fast. Try again in a minute.")
+_comment_day = SlidingWindowLimiter(20, window_s=86_400.0, detail="Daily comment limit reached. Try again tomorrow.")
 
 
 @router.get("/disclaimer", dependencies=[Depends(require_role("public"))])
@@ -99,6 +104,37 @@ async def casebook_post(day: str = Path(..., pattern=r"^\d{4}-\d{2}-\d{2}$")) ->
     if doc is None:
         raise HTTPException(status_code=404, detail="No committee review on that day")
     return doc
+
+
+class CommentIn(BaseModel):
+    name: str = Field(default="", max_length=80)
+    body: str = Field(max_length=4000)
+    website: str = Field(default="", max_length=200)  # honeypot: real readers never see or fill this
+
+
+_DAY = Path(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+@router.get("/casebook/{day}/comments", dependencies=[Depends(require_role("public"))])
+async def casebook_comments(day: str = _DAY) -> dict[str, Any]:
+    """Visible reader comments on one casebook day, oldest first."""
+    return {"comments": await run_in_threadpool(comments.list_for, day)}
+
+
+@router.post("/casebook/{day}/comments", status_code=201, dependencies=[Depends(require_role("public"))])
+async def casebook_comment_add(body: CommentIn, request: Request, day: str = _DAY) -> dict[str, Any]:
+    """Post an anonymous comment. Rate limited per client; links are rejected; a filled honeypot is silently dropped."""
+    if await run_in_threadpool(casebook.post, day) is None:
+        raise HTTPException(status_code=404, detail="No committee review on that day")
+    if body.website.strip():  # a bot: pretend it worked
+        return {"id": "", "name": body.name[:40], "body": body.body[:1500], "created_at": ""}
+    key = client_key(request)
+    _comment_minute.check(key)
+    _comment_day.check(key)
+    try:
+        return await run_in_threadpool(comments.add, day, body.name, body.body)
+    except comments.CommentError as e:
+        raise HTTPException(status_code=422, detail=str(e))
 
 
 @router.get("/recaps", dependencies=[Depends(require_role("public"))])
