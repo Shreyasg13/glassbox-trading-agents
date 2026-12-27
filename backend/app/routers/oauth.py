@@ -77,7 +77,7 @@ async def google_callback(
         db.log_audit("unknown", "auth.oauth_login_failed", "auth", None, {"provider": "google", "reason": "exchange_failed"})
         return fail_redirect
 
-    identity = auth_module.oauth_login("google", profile["sub"], profile["email"])
+    identity = auth_module.oauth_login("google", profile["sub"], profile["email"], profile["email_verified"])
     token = auth_module.create_access_token(identity)
     db.log_audit(identity.sub, "auth.oauth_login_success", "auth", None, {"provider": "google"})
 

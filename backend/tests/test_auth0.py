@@ -92,7 +92,7 @@ def test_new_user_gets_an_app_session_and_is_reused(on):
 
 @respx.mock
 def test_unverified_email_neither_links_nor_creates(on):
-    auth.oauth_login("google", "g1", "a@example.com")
+    auth.oauth_login("google", "g1", "a@example.com", True)
     _userinfo(verified="true")  # only the JSON boolean counts
     assert _post(_token()).status_code == 403
     assert len(on.list_users()) == 1
@@ -101,7 +101,7 @@ def test_unverified_email_neither_links_nor_creates(on):
 
 @respx.mock
 def test_verified_email_links_google_account(on):
-    auth.oauth_login("google", "g1", "A@Example.com")
+    auth.oauth_login("google", "g1", "A@Example.com", True)
     _userinfo()
     token = _post(_token()).json()["access_token"]
     assert auth.decode_token(token).sub == "A@Example.com"
@@ -116,3 +116,54 @@ def test_squatted_usernames_do_not_capture_the_login(on):
     _userinfo()
     sub = auth.decode_token(_post(_token()).json()["access_token"]).sub
     assert sub == "a@example.com+auth02"
+
+
+@respx.mock
+def test_a_bound_subject_is_never_replaced(on):
+    auth.oauth_login("google", "g1", "a@example.com", True)
+    _userinfo()
+    assert _post(_token()).status_code == 200
+    _userinfo(sub="auth0|2")
+    second = auth.decode_token(_post(_token(sub="auth0|2")).json()["access_token"]).sub
+    assert second == "a@example.com+auth0"
+    assert on.get_user_by_oauth("google", "g1")["auth0_subject"] == "auth0|1"
+
+
+@respx.mock
+def test_unverified_google_email_is_not_linked_until_google_verifies_it(on):
+    auth.oauth_login("google", "g1", "a@example.com")
+    _userinfo()
+    assert auth.decode_token(_post(_token()).json()["access_token"]).sub == "a@example.com+auth0"
+    auth.oauth_login("google", "g2", "b@example.com")
+    auth.oauth_login("google", "g2", "b@example.com", True)  # the next Google sign-in records it
+    assert on.get_user_by_oauth("google", "g2")["email_verified"] is True
+
+
+def test_username_race_is_stopped_by_the_database(on, monkeypatch):
+    auth.signup("a@example.com", "first-password-1")
+    monkeypatch.setattr(on, "get_user_by_username", lambda name: None)  # both requests passed the check
+    with pytest.raises(auth.SignupError):
+        auth.signup("A@example.com", "second-password-1")
+    assert auth.oauth_login("google", "g1", "a@example.com").sub == "a@example.com+google"
+    assert len(on.list_users()) == 2
+
+
+def test_existing_duplicate_usernames_do_not_break_startup(on):
+    from sqlalchemy import insert
+
+    with on.engine.begin() as conn:
+        for i in ("1", "2"):
+            conn.execute(insert(on.users_table).values(id=i, config=json.dumps({"id": i, "username_lower": "dup"})))
+    on.init_schema()
+    assert len(on.list_users()) == 2
+
+
+@respx.mock
+def test_revoked_signing_key_is_not_kept(on, monkeypatch):
+    _userinfo()
+    assert _post(_token()).status_code == 200
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(other.public_key()))
+    monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", lambda self: {"keys": [{**jwk, "kid": "k2", "use": "sig"}]})
+    auth0._jwks(DOMAIN).jwk_set_cache.put(None)  # the 5-minute key-set cache expiring
+    assert _post(_token()).status_code == 401
