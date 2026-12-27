@@ -21,6 +21,7 @@ import html
 import logging
 import os
 import smtplib
+from email.utils import parseaddr
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any, Dict, List, Optional
@@ -39,7 +40,11 @@ def smtp_config() -> Optional[Dict[str, Any]]:
     user, pw, to = os.environ.get("DIGEST_SMTP_USER"), os.environ.get("DIGEST_SMTP_APP_PASSWORD"), os.environ.get("DIGEST_TO_EMAIL")
     if not (user and pw and to):
         return None
-    return {"host": os.environ.get("DIGEST_SMTP_HOST", SMTP_HOST_DEFAULT), "port": int(os.environ.get("DIGEST_SMTP_PORT", SMTP_PORT_DEFAULT)), "user": user, "password": pw, "to": to}
+    # DIGEST_FROM: sender when the SMTP login is not an address (Resend logs in as "resend").
+    sender = os.environ.get("DIGEST_FROM") or user
+    if "\r" in sender or "\n" in sender or "@" not in parseaddr(sender)[1]:
+        return None
+    return {"from": sender, "host": os.environ.get("DIGEST_SMTP_HOST", SMTP_HOST_DEFAULT), "port": int(os.environ.get("DIGEST_SMTP_PORT", SMTP_PORT_DEFAULT)), "user": user, "password": pw, "to": to}
 
 
 # ---------------------------------------------------------------------- content --
@@ -192,7 +197,7 @@ def render_html(d: Dict[str, Any]) -> str:
 
 def send_email(subject: str, html: str, cfg: Dict[str, Any], headers: Optional[Dict[str, str]] = None) -> None:
     msg = MIMEMultipart("alternative")
-    msg["Subject"], msg["From"], msg["To"] = subject, cfg["user"], cfg["to"]
+    msg["Subject"], msg["From"], msg["To"] = subject, cfg.get("from") or cfg["user"], cfg["to"]
     for k, v in (headers or {}).items():
         msg[k] = v
     msg.attach(MIMEText("This report needs an HTML-capable mail client.", "plain"))
@@ -200,7 +205,7 @@ def send_email(subject: str, html: str, cfg: Dict[str, Any], headers: Optional[D
     with smtplib.SMTP(cfg["host"], cfg["port"], timeout=30) as s:
         s.starttls()
         s.login(cfg["user"], cfg["password"])
-        s.sendmail(cfg["user"], [cfg["to"]], msg.as_string())
+        s.sendmail(parseaddr(msg["From"])[1], [cfg["to"]], msg.as_string())
 
 
 def run(now=None, book=None, runner=None) -> Dict[str, Any]:
@@ -219,7 +224,7 @@ def run(now=None, book=None, runner=None) -> Dict[str, Any]:
     if not cfg:
         # Not configured is not a failure -- same convention as SEC/insiders without SEC_USER_AGENT:
         # an optional, not-yet-turned-on extra must never mark the whole pipeline day "partial".
-        return {"ok": True, "sent": False, "detail": "not configured: set DIGEST_SMTP_USER, DIGEST_SMTP_APP_PASSWORD, DIGEST_TO_EMAIL"}
+        return {"ok": True, "sent": False, "detail": "not configured: set DIGEST_SMTP_USER, DIGEST_SMTP_APP_PASSWORD, DIGEST_TO_EMAIL (and DIGEST_FROM if the SMTP user is not an address)"}
     try:
         html = render_html(d)
         content_ref = f"admin_digest:{d.get('date', 'unknown')}"

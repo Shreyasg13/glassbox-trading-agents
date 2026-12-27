@@ -88,7 +88,7 @@ def test_render_html_shows_a_ranked_agent_once_the_gate_opens():
 
 
 def test_smtp_config_needs_all_three_values(monkeypatch):
-    for k in ("DIGEST_SMTP_USER", "DIGEST_SMTP_APP_PASSWORD", "DIGEST_TO_EMAIL", "DIGEST_SMTP_HOST", "DIGEST_SMTP_PORT"):
+    for k in ("DIGEST_SMTP_USER", "DIGEST_SMTP_APP_PASSWORD", "DIGEST_TO_EMAIL", "DIGEST_SMTP_HOST", "DIGEST_SMTP_PORT", "DIGEST_FROM"):
         monkeypatch.delenv(k, raising=False)
     assert digest.smtp_config() is None
     monkeypatch.setenv("DIGEST_SMTP_USER", "bot@example.com")
@@ -96,7 +96,7 @@ def test_smtp_config_needs_all_three_values(monkeypatch):
     assert digest.smtp_config() is None  # still missing the recipient
     monkeypatch.setenv("DIGEST_TO_EMAIL", "admin@example.com")
     cfg = digest.smtp_config()
-    assert cfg == {"host": "smtp.gmail.com", "port": 587, "user": "bot@example.com", "password": "x" * 16, "to": "admin@example.com"}
+    assert cfg == {"from": "bot@example.com", "host": "smtp.gmail.com", "port": 587, "user": "bot@example.com", "password": "x" * 16, "to": "admin@example.com"}
 
 
 # --------------------------------------------------------------------------- run --
@@ -146,3 +146,26 @@ def test_run_never_raises_when_gathering_fails(monkeypatch):
     monkeypatch.setattr(digest, "gather", boom)
     out = digest.run()
     assert out["ok"] is False and "build failed" in out["detail"]
+
+
+def test_resend_style_login_needs_and_uses_digest_from(monkeypatch):
+    monkeypatch.setenv("DIGEST_SMTP_USER", "resend")
+    monkeypatch.setenv("DIGEST_SMTP_APP_PASSWORD", "x" * 16)
+    monkeypatch.setenv("DIGEST_TO_EMAIL", "to@example.com")
+    monkeypatch.delenv("DIGEST_FROM", raising=False)
+    assert digest.smtp_config() is None  # "resend" is not a sender address
+    monkeypatch.setenv("DIGEST_FROM", "GlassBox <notifications@example.com>")
+    sent = {}
+
+    class FakeSMTP:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def starttls(self): pass
+        def login(self, user, pw): sent["user"] = user
+        def sendmail(self, frm, to, body): sent.update(frm=frm, body=body)
+
+    monkeypatch.setattr(digest.smtplib, "SMTP", FakeSMTP)
+    digest.send_email("s", "<p>h</p>", digest.smtp_config())
+    assert sent["user"] == "resend" and sent["frm"] == "notifications@example.com"
+    assert "From: GlassBox <notifications@example.com>" in sent["body"]

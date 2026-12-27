@@ -364,7 +364,7 @@ def run(book=None, sender: Optional[Sender] = None, users: Optional[List[Dict[st
         return {"ok": True, "sent": 0, "detail": "disabled: the output.email flag is off"}
     cfg = digest.smtp_config()
     if not cfg:
-        return {"ok": True, "sent": 0, "detail": "not configured: set DIGEST_SMTP_USER, DIGEST_SMTP_APP_PASSWORD, DIGEST_TO_EMAIL"}
+        return {"ok": True, "sent": 0, "detail": "not configured: set DIGEST_SMTP_USER, DIGEST_SMTP_APP_PASSWORD, DIGEST_TO_EMAIL (and DIGEST_FROM if the SMTP user is not an address)"}
     try:
         users = db.list_users() if users is None else users
         if book is None:
