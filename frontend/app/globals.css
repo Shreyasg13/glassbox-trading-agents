@@ -397,7 +397,7 @@ textarea.input {
    so the crop always lines up regardless of --logo-size. */
 .logo-porthole {
   position: absolute;
-  background-image: url(/logo-mark.png);
+  background-image: url(../public/logo-mark.png);
   background-size: var(--logo-size) var(--logo-size);
   background-repeat: no-repeat;
   -webkit-mask-image: radial-gradient(closest-side, black 55%, transparent 100%);
@@ -472,7 +472,7 @@ textarea.input {
    whatever vertical slice of water it's covering; only x scrolls. */
 .logo-water {
   position: absolute;
-  background-image: url(/logo-mark.png);
+  background-image: url(../public/logo-mark.png);
   background-repeat: repeat-x;
   background-size: var(--logo-size) var(--logo-size);
   -webkit-mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
@@ -501,4 +501,9 @@ textarea.input {
   .logo-water {
     animation: none !important;
   }
+}
+
+/* iOS Safari zooms the page when a focused field has text under 16px. */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
 }

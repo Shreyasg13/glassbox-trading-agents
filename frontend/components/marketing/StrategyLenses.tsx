@@ -357,7 +357,7 @@ export function StrategyLenses() {
       {/* 3D carousel stage */}
       <div
         ref={stageRef}
-        className="relative mt-sp3 select-none"
+        className="relative mt-sp3 select-none overflow-hidden"
         style={{ perspective: "1600px", height: 520 }}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
