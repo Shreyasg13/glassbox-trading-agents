@@ -48,7 +48,7 @@ export function MarketingNav() {
   }, []);
 
   return (
-    <nav className="glass-nav sticky top-0 z-50 flex h-[100px] items-center gap-sp2 px-sp3 md:gap-sp6 md:px-sp10">
+    <nav className="glass-nav sticky top-0 z-50 flex h-[84px] items-center gap-sp2 px-sp4 sm:gap-sp4 sm:px-sp6 md:h-[100px] md:gap-sp6 md:px-sp10">
       {/* Single brand anchor: logo-mark.png already draws the "GlassBox"
           wordmark itself (see the art), so there is deliberately no second
           <span>GlassBox</span> text next to it -- that was a real duplicate
@@ -151,12 +151,12 @@ export function MarketingNav() {
         </div>
       </Link>
 
-      <div className="hidden items-center gap-sp5 md:flex">
+      <div className="hidden items-center gap-sp5 lg:flex">
         {links.map((l) => (
           <Link
             key={l.href}
             href={l.href}
-            className={`relative text-[13px] font-medium transition-colors ${
+            className={`relative whitespace-nowrap text-[13px] font-medium transition-colors ${
               isActive(l.href) ? "text-teal" : "text-t2 hover:text-t1"
             }`}
           >
@@ -174,7 +174,7 @@ export function MarketingNav() {
 
       <Link
         href="/blog"
-        className="hidden items-center gap-sp2 rounded-r4 border border-teal/20 px-sp3 py-1 text-[11px] font-semibold text-teal hover:border-teal/40 sm:flex"
+        className="hidden items-center gap-sp2 whitespace-nowrap rounded-r4 border border-teal/20 px-sp3 py-1 text-[11px] font-semibold text-teal hover:border-teal/40 md:flex lg:hidden xl:flex"
       >
         <span className="live-dot" />
         Every committee call, public
@@ -182,10 +182,10 @@ export function MarketingNav() {
 
       <ThemeToggle />
 
-      <Link href="/login" className="btn btn-ghost whitespace-nowrap">
+      <Link href="/login" className="btn btn-ghost shrink-0 whitespace-nowrap max-sm:px-[10px]">
         Sign In
       </Link>
-      <Link href="/login" className="btn btn-primary whitespace-nowrap">
+      <Link href="/login" className="btn btn-primary shrink-0 whitespace-nowrap max-sm:px-[10px]">
         Try it free
       </Link>
     </nav>
