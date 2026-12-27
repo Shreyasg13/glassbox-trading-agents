@@ -249,7 +249,7 @@ export function StrategyLenses() {
   }
 
   return (
-    <section id="strategy-lenses" className="scroll-mt-20 px-sp6 py-sp10 md:px-sp10">
+    <section id="strategy-lenses" className="scroll-mt-20 overflow-x-clip px-sp6 py-sp10 md:px-sp10">
       <Reveal>
         <div className="mx-auto max-w-[640px] text-center">
           <div className="mb-sp2 text-[12px] font-bold uppercase tracking-wide text-teal">The Strategy Lenses</div>
@@ -357,7 +357,7 @@ export function StrategyLenses() {
       {/* 3D carousel stage */}
       <div
         ref={stageRef}
-        className="relative mt-sp3 select-none overflow-hidden"
+        className="relative mt-sp3 touch-pan-y select-none"
         style={{ perspective: "1600px", height: 520 }}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -460,38 +460,46 @@ export function StrategyLenses() {
           })}
         </div>
 
-        {/* speech bubble */}
-        {active && (
-          <div
-            className="absolute left-1/2 z-20 w-[340px] max-w-[86vw] -translate-x-1/2 rounded-r3 border p-sp4 shadow-lg2"
-            style={{
-              bottom: "-4px",
-              transform: "translate(-50%, calc(100% + 14px))",
-              borderColor: `var(--c-${active.color})`,
-              background: "var(--c-lens-bubble-bg)",
-            }}
-          >
-            <div className="mb-sp2 flex items-center gap-sp2">
-              <div
-                className="mono grid h-[26px] w-[26px] shrink-0 place-items-center rounded-r2 text-[13px] font-extrabold"
-                style={{ background: `var(--c-${active.color}-dim)`, color: `var(--c-${active.color})` }}
-              >
-                {active.code}
-              </div>
-              <div className="text-[12px] font-extrabold text-t1">
-                {active.inspiredName} · {active.title}
-              </div>
+      </div>
+
+      {/* speech bubble -- in normal flow (not absolute) so it can never cover the
+          nav controls below; the invisible copies of every story reserve the
+          tallest one's height, so nothing jumps while typing or sliding */}
+      {active && (
+        <div
+          className="relative z-20 mx-auto mt-sp3 w-[340px] max-w-full rounded-r3 border p-sp4 shadow-lg2"
+          style={{
+            borderColor: `var(--c-${active.color})`,
+            background: "var(--c-lens-bubble-bg)",
+          }}
+        >
+          <div className="mb-sp2 flex items-center gap-sp2">
+            <div
+              className="mono grid h-[26px] w-[26px] shrink-0 place-items-center rounded-r2 text-[13px] font-extrabold"
+              style={{ background: `var(--c-${active.color}-dim)`, color: `var(--c-${active.color})` }}
+            >
+              {active.code}
             </div>
-            <p className="min-h-[60px] text-[13px] italic leading-relaxed text-t1">
+            <div className="text-[12px] font-extrabold text-t1">
+              {active.inspiredName} · {active.title}
+            </div>
+          </div>
+          <div className="grid text-[13px] italic leading-relaxed text-t1">
+            {view.map((a) => (
+              <p key={a.id} aria-hidden className="invisible col-start-1 row-start-1">
+                {a.story}
+              </p>
+            ))}
+            <p className="col-start-1 row-start-1">
               {typedText}
               <span className="ml-[1px] inline-block h-[14px] w-[2px] animate-pulse bg-current align-middle" />
             </p>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* nav controls */}
-      <div className="mt-[130px] flex justify-center gap-sp4">
+      <div className="mt-sp5 flex justify-center gap-sp4">
         <button
           type="button"
           onClick={prev}

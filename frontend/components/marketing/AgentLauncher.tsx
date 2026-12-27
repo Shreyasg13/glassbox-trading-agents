@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GuideAvatar } from "@/components/onboarding/GuideBubble";
 import { GLASSBOX_GUIDE } from "@/lib/glassboxGuide";
 
@@ -20,6 +20,16 @@ export function AgentLauncher() {
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState(false);
 
+  // On phones the hero fills the first screen, so the floating button would
+  // sit on top of its copy -- hold it back until the visitor scrolls.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 300);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   function handleAsk(text: string) {
     setQuery(text);
     setAsked(true);
@@ -31,7 +41,7 @@ export function AgentLauncher() {
   }
 
   return (
-    <div className="fixed bottom-sp6 right-sp6 z-40">
+    <div className={`fixed bottom-sp4 right-sp4 z-40 md:bottom-sp6 md:right-sp6 ${open || scrolled ? "" : "max-md:hidden"}`}>
       {open && (
         <div className="glass-panel-raised mb-sp3 w-[320px] max-w-[86vw] overflow-hidden rounded-r3 shadow-lg2">
           <div className="flex items-center justify-between gap-sp2 border-b border-border p-sp4">
@@ -120,7 +130,7 @@ export function AgentLauncher() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={open ? "Close GlassBox Agent" : "Ask GlassBox"}
-        className="flex items-center gap-sp2 rounded-full border border-teal/30 bg-teal px-sp5 py-sp3 text-[13px] font-bold text-bg shadow-teal transition-transform hover:-translate-y-px"
+        className="ml-auto flex items-center gap-sp2 rounded-full border border-teal/30 bg-teal px-sp5 py-sp3 text-[13px] font-bold text-bg shadow-teal transition-transform hover:-translate-y-px"
       >
         <span aria-hidden>{open ? "✕" : "✓"}</span>
         {open ? "Close" : "Ask GlassBox"}

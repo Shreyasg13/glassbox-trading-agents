@@ -1,6 +1,6 @@
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-border px-sp6 py-sp8 md:px-sp10">
+    <footer className="border-t border-border px-sp6 pb-[88px] pt-sp8 md:px-sp10 md:pb-sp8">
       <div className="mx-auto flex max-w-[1100px] flex-col gap-sp5">
         <div className="flex flex-wrap items-center justify-between gap-sp4">
           <div className="flex items-center gap-sp2">
