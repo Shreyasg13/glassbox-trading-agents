@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.concurrency import run_in_threadpool
 
 from .. import auth as auth_module
+from .. import auth0
 from .. import db
 from ..models import LoginRequest, SignupRequest, Token
 from ..rate_limit import login_lockout, rate_limit_login, rate_limit_signup
@@ -43,3 +44,20 @@ async def signup(payload: SignupRequest):
     token = auth_module.create_access_token(identity)
     db.log_audit(identity.sub, "auth.signup_success", "auth", None, {"role": identity.role})
     return Token(access_token=token, role=identity.role)
+
+
+@router.post("/auth0", response_model=Token, dependencies=[Depends(require_role("public")), Depends(rate_limit_login)])
+async def auth0_exchange(token: str | None = Depends(auth_module.oauth2_scheme)):
+    """Trades an Auth0 access token (Authorization header) for the app's own JWT."""
+    if not auth0.is_configured():
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Auth0 sign-in isn't configured")
+    profile = await run_in_threadpool(auth0.verify, token) if token else None
+    if profile is None:
+        db.log_audit("unknown", "auth.oauth_login_failed", "auth", None, {"provider": "auth0", "reason": "token"})
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    identity = await run_in_threadpool(auth_module.auth0_login, profile["sub"], profile["email"])
+    if identity is None:
+        db.log_audit("unknown", "auth.oauth_login_failed", "auth", None, {"provider": "auth0", "reason": "email_unverified"})
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Verify your email address, then sign in again")
+    db.log_audit(identity.sub, "auth.oauth_login_success", "auth", None, {"provider": "auth0"})
+    return Token(access_token=auth_module.create_access_token(identity), role=identity.role)
