@@ -154,6 +154,16 @@ export default function TrackRecordPage() {
           </li>
         </ul>
       </Section>
+      <section className="glass-panel p-sp5 mt-sp5" aria-label="Built with">
+        <h2 className="text-[14px] font-bold text-t1">Built with</h2>
+        <div className="mt-sp3 grid gap-sp3 sm:grid-cols-2">
+          <div className="rounded-r2 border border-border p-sp3"><div className="text-[13px] font-bold text-t1">AI and voice</div><div className="mt-1 text-[12px] leading-relaxed text-t2">Google Gemini · OpenRouter · Groq · ElevenLabs</div></div>
+          <div className="rounded-r2 border border-border p-sp3"><div className="text-[13px] font-bold text-t1">Data sources</div><div className="mt-1 text-[12px] leading-relaxed text-t2">SEC EDGAR · FRED · US Treasury · BLS · Yahoo Finance (via yfinance)</div></div>
+          <div className="rounded-r2 border border-border p-sp3"><div className="text-[13px] font-bold text-t1">Hosting and database</div><div className="mt-1 text-[12px] leading-relaxed text-t2">Neon (Postgres) · Google Cloud · GitHub · Caddy · Docker</div></div>
+          <div className="rounded-r2 border border-border p-sp3"><div className="text-[13px] font-bold text-t1">Software</div><div className="mt-1 text-[12px] leading-relaxed text-t2">Next.js · React · Tailwind CSS · Recharts · Python · FastAPI · LangGraph</div></div>
+        </div>
+        <p className="mt-sp3 text-[11px] text-t3">Independent use of their public services and open-source software. No partnership or endorsement is implied. Names belong to their owners.</p>
+      </section>
     </div>
   );
 }
