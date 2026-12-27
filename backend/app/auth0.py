@@ -35,7 +35,8 @@ def is_configured() -> bool:
 
 @lru_cache(maxsize=1)
 def _jwks(domain: str) -> jwt.PyJWKClient:
-    return jwt.PyJWKClient(f"https://{domain}/.well-known/jwks.json", cache_keys=True, timeout=TIMEOUT_S)
+    # No per-key cache: it never expires, so a revoked key would stay trusted. The key set is cached 5 minutes.
+    return jwt.PyJWKClient(f"https://{domain}/.well-known/jwks.json", cache_keys=False, timeout=TIMEOUT_S)
 
 
 def verify(token: str) -> Optional[Auth0Profile]:

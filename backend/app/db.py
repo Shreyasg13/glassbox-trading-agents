@@ -116,6 +116,16 @@ users_table = Table(
     Column("config", String, nullable=False),  # JSON-encoded: username, username_lower, password_hash, role, created_at
 )
 
+# One row per username taken since this table was added: the primary key is what makes two concurrent
+# account creations unable to share a name. Older rows are deliberately not backfilled (they may
+# already contain duplicates); callers still check get_user_by_username for those.
+username_claims_table = Table(
+    "username_claims",
+    metadata,
+    Column("username_lower", String, primary_key=True),
+    Column("user_id", String, nullable=False),
+)
+
 # ---- First-party, cookie-free visit analytics (app/analytics.py) ----
 # One row per page view. Real columns (not a JSON blob) so the admin summary can GROUP BY in SQL.
 # NO IP address and NO user id is stored: `visitor` is a hash that rotates every day, so it can count
@@ -747,8 +757,20 @@ def list_users() -> List[Dict[str, Any]]:
     return _list(users_table)
 
 
+class UsernameTaken(Exception):
+    pass
+
+
 def create_user(data: Dict[str, Any]) -> Dict[str, Any]:
-    return _create(users_table, data)
+    """Claims the username and inserts the row in one transaction; raises UsernameTaken if it lost a race."""
+    data["id"] = data.get("id") or str(uuid.uuid4())
+    try:
+        with engine.begin() as conn:
+            conn.execute(insert(username_claims_table).values(username_lower=data["username_lower"].strip().lower(), user_id=data["id"]))
+            conn.execute(insert(users_table).values(id=data["id"], config=json.dumps(data)))
+    except IntegrityError as exc:
+        raise UsernameTaken(data["username_lower"]) from exc
+    return data
 
 
 def update_user(user_id: str, patch: Dict[str, Any]) -> Optional[Dict[str, Any]]:

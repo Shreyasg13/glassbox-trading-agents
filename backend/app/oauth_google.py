@@ -33,6 +33,7 @@ TIMEOUT_S = 15.0
 class GoogleProfile(TypedDict):
     sub: str
     email: str
+    email_verified: bool
 
 
 def is_configured() -> bool:
@@ -86,4 +87,4 @@ async def exchange_code(code: str, redirect_uri: str) -> Optional[GoogleProfile]
         sub, email = data.get("sub"), data.get("email")
         if not sub or not email:
             return None
-        return {"sub": sub, "email": email}
+        return {"sub": sub, "email": email, "email_verified": data.get("email_verified") is True}

@@ -37,9 +37,11 @@ export async function startAuth0Login(): Promise<void> {
 export async function finishAuth0Login(search: string): Promise<string> {
   const query = new URLSearchParams(search);
   const pending = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null");
+  // A stray or forged callback must not discard the login that is really in progress.
+  if (!auth0Enabled || !pending || query.get("state") !== pending.state) throw new Error("Sign-in failed");
   sessionStorage.removeItem(PENDING_KEY);
   const code = query.get("code");
-  if (!auth0Enabled || !code || !pending || query.get("state") !== pending.state) throw new Error("Sign-in failed");
+  if (!code) throw new Error("Sign-in failed");
   const res = await fetch(`https://${DOMAIN}/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
