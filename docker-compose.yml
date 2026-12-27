@@ -74,6 +74,9 @@ services:
       # redirect_uri and the post-login redirect back to the frontend --
       # see routers/oauth.py's _app_origin().
       APP_DOMAIN: ${APP_DOMAIN:?set in .env}
+      # Optional Auth0 sign-in; off while empty.
+      AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
+      AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:-}
       GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
       GOOGLE_OAUTH_CLIENT_SECRET: ${GOOGLE_OAUTH_CLIENT_SECRET:-}
       GLASSBOX_DB_PATH: /data/glassbox.db
@@ -110,6 +113,9 @@ services:
         # path-based routing on APP_DOMAIN, not a separate API host.
         NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:?e.g. https://yourdomain.com}
         NEXT_PUBLIC_WS_URL: ${PUBLIC_WS_URL:?e.g. wss://yourdomain.com/ws/signals}
+        NEXT_PUBLIC_AUTH0_DOMAIN: ${AUTH0_DOMAIN:-}
+        NEXT_PUBLIC_AUTH0_CLIENT_ID: ${AUTH0_CLIENT_ID:-}
+        NEXT_PUBLIC_AUTH0_AUDIENCE: ${AUTH0_AUDIENCE:-}
     restart: unless-stopped
     mem_limit: 384m   # ~110 MB used today
     logging:
