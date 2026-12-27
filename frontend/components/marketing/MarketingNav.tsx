@@ -1,5 +1,6 @@
 "use client";
 
+import logo from "@/public/logo-mark.png";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -47,7 +48,7 @@ export function MarketingNav() {
   }, []);
 
   return (
-    <nav className="glass-nav sticky top-0 z-50 flex h-[100px] items-center gap-sp6 px-sp6 md:px-sp10">
+    <nav className="glass-nav sticky top-0 z-50 flex h-[100px] items-center gap-sp2 px-sp3 md:gap-sp6 md:px-sp10">
       {/* Single brand anchor: logo-mark.png already draws the "GlassBox"
           wordmark itself (see the art), so there is deliberately no second
           <span>GlassBox</span> text next to it -- that was a real duplicate
@@ -80,13 +81,13 @@ export function MarketingNav() {
             further rather than growing the header" rather than a fixed
             size that would force a taller bar on small screens. */}
         <div
-          className="relative shrink-0 overflow-hidden rounded-[18.7%] [--logo-size:68px] w-[var(--logo-size)] h-[var(--logo-size)] md:[--logo-size:92px]"
+          className="relative shrink-0 overflow-hidden rounded-[18.7%] [--logo-size:56px] w-[var(--logo-size)] h-[var(--logo-size)] md:[--logo-size:92px]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- fixed
               static brand asset (public/logo-mark.png), not user content;
               plain <img> avoids next/image's layout-shift reservation. */}
           <img
-            src="/logo-mark.png"
+            src={logo.src}
             alt="GlassBox"
             className="h-full w-full object-contain"
           />
@@ -181,10 +182,10 @@ export function MarketingNav() {
 
       <ThemeToggle />
 
-      <Link href="/login" className="btn btn-ghost">
+      <Link href="/login" className="btn btn-ghost whitespace-nowrap">
         Sign In
       </Link>
-      <Link href="/login" className="btn btn-primary">
+      <Link href="/login" className="btn btn-primary whitespace-nowrap">
         Try it free
       </Link>
     </nav>
