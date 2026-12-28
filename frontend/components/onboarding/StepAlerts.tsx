@@ -36,7 +36,7 @@ export function StepAlerts({
     <div>
       <div className="mb-1 text-[17px] font-bold text-t1">How should Glass Box alert you?</div>
       <div className="mb-sp5 text-[13px] text-t3">
-        Configure delivery and frequency. Change these anytime in Settings.
+        Only the email digest works today. Alert types, sensitivity, in-app and text alerts are not used yet.
       </div>
 
       <div className="mb-sp4 rounded-r2 border border-border bg-bg2 p-sp4">

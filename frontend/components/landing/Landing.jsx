@@ -752,6 +752,9 @@ export default class Landing extends Component {
 </>) : null}<footer style={{padding: "44px 0 56px", display: "flex", flexDirection: "column", gap: "18px"}}>
 <nav aria-label={"Footer"} style={{display: "flex", flexWrap: "wrap", gap: "4px 28px"}}>
 <a href={BASE + "/blog"} style={{padding: "10px 0"}}>{"Casebook"}</a>
+<a href={BASE + "/privacy"} style={{padding: "10px 0"}}>
+{"Privacy"}
+</a>
 <a href={BASE + "/error-rate"} style={{padding: "10px 0"}}>{"Error rate"}</a>
 <a href={"https://shreyashgondane.com/"} style={{padding: "10px 0"}}>{"Contact"}</a>
 </nav>

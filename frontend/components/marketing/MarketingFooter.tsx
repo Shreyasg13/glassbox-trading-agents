@@ -14,6 +14,7 @@ export function MarketingFooter() {
             </span>
           </div>
           <div className="flex flex-wrap gap-sp5 text-[12.5px] text-t3">
+            <Link href="/privacy" className="hover:text-t1">Privacy</Link>
             <Link href="/blog" className="hover:text-t1">Blog</Link>
             <Link href="/error-rate" className="hover:text-t1">Error rate</Link>
             <a href="https://shreyashgondane.com/" className="hover:text-t1">Contact</a>
