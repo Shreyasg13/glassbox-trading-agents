@@ -111,7 +111,7 @@ export default function LoginPage() {
       </motion.div>
 
       <p className="mt-sp5 text-center text-[11.5px] text-t3">
-        Research tool, not investment advice · E&amp;O insured
+        Research tool, not investment advice
       </p>
       </div>
     </div>

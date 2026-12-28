@@ -2,129 +2,97 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── DESIGN TOKENS ──
-   Ported verbatim from C:\Users\shrey\Downloads\Glassbox\GlassBox_Complete_v3(1).html
-   Keep this file and tailwind.config.ts in sync — this is the single source of truth. */
+/* ── DESIGN TOKENS (GlassBox redesign): light by default, dark via [data-theme="dark"] ── */
 :root {
-  --c-bg: #06090f;
-  --c-bg1: #0a0f1a;
-  --c-bg2: #0d1422;
-  --c-bg3: #101929;
-  --c-panel: #111b2e;
-  --c-panel2: #172035;
-  --c-raised: #1a2640;
-  --c-border: rgba(255, 255, 255, 0.07);
-  --c-border2: rgba(255, 255, 255, 0.12);
+  color-scheme: light;
+  --c-bg: #F0F4F4;
+  --c-bg1: #FFFFFF;
+  --c-bg2: #F0F4F4;
+  --c-bg3: #E1E9E9;
+  --c-panel: #FFFFFF;
+  --c-panel2: #FFFFFF;
+  --c-raised: #E1E9E9;
+  --c-border: #CEDADA;
+  --c-border2: #788C8F;
+  --c-teal: #17616A;
+  --c-teal2: #11494F;
+  --c-teal-glow: color-mix(in srgb, #17616A 8%, transparent);
+  --c-teal-dim: color-mix(in srgb, #17616A 14%, transparent);
+  --c-gold: #7F4A00;
+  --c-gold-dim: color-mix(in srgb, #7F4A00 13%, transparent);
+  --c-red: #AE2C37;
+  --c-red-dim: color-mix(in srgb, #AE2C37 13%, transparent);
+  --c-green: #17616A;
+  --c-green-dim: color-mix(in srgb, #17616A 13%, transparent);
+  --c-blue: #2B5BC7;
+  --c-blue-dim: color-mix(in srgb, #2B5BC7 13%, transparent);
+  --c-purple: #7A45C8;
+  --c-purple-dim: color-mix(in srgb, #7A45C8 13%, transparent);
+  --c-cyan: #2B5BC7;
+  --c-cyan-dim: color-mix(in srgb, #2B5BC7 13%, transparent);
+  --c-t1: #11191B;
+  --c-t2: #495C5F;
+  --c-t3: #495C5F;
+  --c-t4: #788C8F;
+  --c-glass-nav-bg: color-mix(in srgb, #F0F4F4 88%, transparent);
+  --c-lens-bubble-bg: #FFFFFF;
+  --c-glass-frost-bg: none;
+  --c-glass-frost-border: #CEDADA;
+  --sh-sm: none;
+  --sh-md: 0 4px 16px rgba(17, 25, 27, 0.08);
+  --sh-lg: 0 12px 40px rgba(17, 25, 27, 0.12);
+  --sh-teal: none;
+}
 
-  --c-teal: #0dccaa;
-  --c-teal2: #0ab898;
-  --c-teal-glow: rgba(13, 204, 170, 0.08);
-  --c-teal-dim: rgba(13, 204, 170, 0.15);
-
-  --c-gold: #e8a020;
-  --c-gold-dim: rgba(232, 160, 32, 0.12);
-  --c-red: #e8445a;
-  --c-red-dim: rgba(232, 68, 90, 0.1);
-  --c-green: #0db87a;
-  --c-green-dim: rgba(13, 184, 122, 0.1);
-  --c-blue: #4d7aff;
-  --c-blue-dim: rgba(77, 122, 255, 0.1);
-  --c-purple: #a46bff;
-  --c-purple-dim: rgba(164, 107, 255, 0.12);
-  --c-cyan: #22d3ee;
-  --c-cyan-dim: rgba(34, 211, 238, 0.12);
-
-  --c-t1: #edf2ff;
-  --c-t2: #9aaccc;
-  --c-t3: #5c7090;
-  --c-t4: #3a4d66;
-
-  /* .glass-nav's translucent backdrop -- kept as its own var (not a literal
-     rgba() in the class rule below) specifically so it re-themes along with
-     everything else under [data-theme="light"]. */
-  --c-glass-nav-bg: rgba(10, 15, 26, 0.72);
-
-  /* Liquid-glass frosted surface (onboarding wizard shell, new dashboard
-     insight panels) -- same re-themeable-var reasoning as --c-glass-nav-bg.
-     Distinct from --c-panel/.glass-panel* above: those are solid, opaque
-     "card" surfaces just named "glass" by convention; this is real
-     backdrop-filter frosted glass layered as a gradient highlight over
-     --c-panel, not a replacement color. */
-  --c-glass-frost-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
-  --c-glass-frost-border: rgba(255, 255, 255, 0.14);
-
-  /* Strategy Lenses' persona speech bubble (StrategyLenses.tsx) -- same
-     reasoning as --c-glass-nav-bg above. This was a literal two-stop
-     rgba() gradient inline on the element until a real light-mode bug:
-     it never re-themed, so switching to light mode left a dark-navy
-     box with light-mode's near-black --c-t1 text on top of it. */
-  --c-lens-bubble-bg: linear-gradient(160deg, rgba(23, 32, 53, 0.96), rgba(13, 20, 34, 0.96));
-
-  --font: "Inter", system-ui, sans-serif;
-  --mono: "JetBrains Mono", monospace;
-
-  --sh-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
-  --sh-md: 0 4px 16px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --sh-lg: 0 12px 40px rgba(0, 0, 0, 0.6), 0 4px 12px rgba(0, 0, 0, 0.4);
-  --sh-teal: 0 0 0 1px rgba(13, 204, 170, 0.25), 0 4px 20px rgba(13, 204, 170, 0.1);
-
+:root {
+  --font: "Atkinson Hyperlegible Next", Verdana, sans-serif;
+  --display: "Marcellus", Optima, Georgia, serif;
+  --mono: var(--font);
   --ease: cubic-bezier(0.22, 0.68, 0, 1.2);
   --t1: 0.1s ease;
   --t2: 0.18s ease;
   --t3: 0.28s ease;
 }
 
-/* ── LIGHT THEME (Theme toggle) ──
-   Same variable set, vivid-but-readable values for a white background.
-   Accent hues are shifted darker than their dark-mode counterparts where
-   they're used as text (e.g. text-teal labels) -- the dark-mode teal
-   #0dccaa reads fine on near-black but fails basic contrast on white,
-   so light mode uses a materially darker, still-vibrant shade instead of
-   reusing the same hex. Applied via :root[data-theme="light"] so it's
-   opt-in; the unscoped :root above stays the default (dark). */
-:root[data-theme="light"] {
-  --c-bg: #f7f9fc;
-  --c-bg1: #ffffff;
-  --c-bg2: #f0f3f9;
-  --c-bg3: #e7ecf5;
-  --c-panel: #ffffff;
-  --c-panel2: #f5f7fb;
-  --c-raised: #ecf0f7;
-  --c-border: rgba(15, 23, 42, 0.08);
-  --c-border2: rgba(15, 23, 42, 0.14);
-
-  --c-teal: #059669;
-  --c-teal2: #047857;
-  --c-teal-glow: rgba(5, 150, 105, 0.08);
-  --c-teal-dim: rgba(5, 150, 105, 0.12);
-
-  --c-gold: #b45309;
-  --c-gold-dim: rgba(180, 83, 9, 0.12);
-  --c-red: #dc2626;
-  --c-red-dim: rgba(220, 38, 38, 0.1);
-  --c-green: #16a34a;
-  --c-green-dim: rgba(22, 163, 74, 0.1);
-  --c-blue: #2563eb;
-  --c-blue-dim: rgba(37, 99, 235, 0.1);
-  --c-purple: #7c3aed;
-  --c-purple-dim: rgba(124, 58, 237, 0.12);
-  --c-cyan: #0891b2;
-  --c-cyan-dim: rgba(8, 145, 178, 0.12);
-
-  --c-t1: #0f1729;
-  --c-t2: #47536b;
-  --c-t3: #6b7a99;
-  --c-t4: #98a6c0;
-
-  --c-glass-nav-bg: rgba(255, 255, 255, 0.72);
-  --c-lens-bubble-bg: linear-gradient(160deg, #ffffff, #f0f3f9);
-  --c-glass-frost-bg: linear-gradient(165deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.32));
-  --c-glass-frost-border: rgba(15, 23, 42, 0.1);
-
-  --sh-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
-  --sh-md: 0 4px 16px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.06);
-  --sh-lg: 0 12px 40px rgba(15, 23, 42, 0.12), 0 4px 12px rgba(15, 23, 42, 0.08);
-  --sh-teal: 0 0 0 1px rgba(5, 150, 105, 0.25), 0 4px 20px rgba(5, 150, 105, 0.12);
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-bg: #0C1113;
+  --c-bg1: #151D20;
+  --c-bg2: #0C1113;
+  --c-bg3: #1F2A2D;
+  --c-panel: #151D20;
+  --c-panel2: #151D20;
+  --c-raised: #1F2A2D;
+  --c-border: #2B383B;
+  --c-border2: #6E8386;
+  --c-teal: #82CBD0;
+  --c-teal2: #A3DADD;
+  --c-teal-glow: color-mix(in srgb, #82CBD0 8%, transparent);
+  --c-teal-dim: color-mix(in srgb, #82CBD0 14%, transparent);
+  --c-gold: #FFC56B;
+  --c-gold-dim: color-mix(in srgb, #FFC56B 13%, transparent);
+  --c-red: #FF9A9C;
+  --c-red-dim: color-mix(in srgb, #FF9A9C 13%, transparent);
+  --c-green: #82CBD0;
+  --c-green-dim: color-mix(in srgb, #82CBD0 13%, transparent);
+  --c-blue: #94B7FF;
+  --c-blue-dim: color-mix(in srgb, #94B7FF 13%, transparent);
+  --c-purple: #8A7BEA;
+  --c-purple-dim: color-mix(in srgb, #8A7BEA 13%, transparent);
+  --c-cyan: #94B7FF;
+  --c-cyan-dim: color-mix(in srgb, #94B7FF 13%, transparent);
+  --c-t1: #EEF4F4;
+  --c-t2: #A9BBBD;
+  --c-t3: #A9BBBD;
+  --c-t4: #6E8386;
+  --c-glass-nav-bg: color-mix(in srgb, #0C1113 88%, transparent);
+  --c-lens-bubble-bg: #151D20;
+  --c-glass-frost-bg: none;
+  --c-glass-frost-border: #2B383B;
+  --sh-sm: none;
+  --sh-md: 0 4px 16px rgba(17, 25, 27, 0.08);
+  --sh-lg: 0 12px 40px rgba(17, 25, 27, 0.12);
+  --sh-teal: none;
 }
 
 * {
@@ -135,8 +103,17 @@ body {
   font-family: var(--font);
   background: var(--c-bg);
   color: var(--c-t1);
-  line-height: 1.5;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums lining-nums;
 }
+
+h1,
+h2 {
+  font-family: var(--display);
+  letter-spacing: -0.012em;
+}
+/* Marcellus has one weight; stop the browser faking bold */
+h1, h2 { font-synthesis: none; }
 
 /* ── GLASS PRIMITIVES ── */
 .glass-nav {
@@ -149,21 +126,21 @@ body {
 .glass-panel {
   background: var(--c-panel);
   border: 1px solid var(--c-border);
-  border-radius: var(--r3, 14px);
+  border-radius: var(--r3, 20px);
   box-shadow: var(--sh-sm);
 }
 
 .glass-panel-raised {
   background: var(--c-panel2);
   border: 1px solid var(--c-border2);
-  border-radius: var(--r3, 14px);
+  border-radius: var(--r3, 20px);
   box-shadow: var(--sh-md);
 }
 
 .glass-panel-accent {
   background: var(--c-panel);
   border: 1px solid rgba(13, 204, 170, 0.18);
-  border-radius: var(--r3, 14px);
+  border-radius: var(--r3, 20px);
   box-shadow: var(--sh-teal);
 }
 
@@ -184,11 +161,12 @@ body {
   box-shadow: var(--sh-lg);
 }
 .glass-panel-frost {
-  border-radius: var(--r3, 14px);
+  border-radius: var(--r3, 20px);
 }
 
 .mono {
   font-family: var(--mono);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .live-dot {
@@ -230,7 +208,7 @@ textarea.input {
   justify-content: center;
   gap: 6px;
   padding: 8px 16px;
-  border-radius: var(--r1, 6px);
+  border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -245,7 +223,7 @@ textarea.input {
 
 .btn-primary {
   background: var(--c-teal);
-  color: #06090f;
+  color: var(--c-bg1);
 }
 
 .btn-primary:hover:not(:disabled) {

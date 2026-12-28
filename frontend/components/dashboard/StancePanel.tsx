@@ -54,12 +54,18 @@ export function StancePanel() {
   const attention = s.rows.filter((r) => r.attention);
   const watch = s.rows.filter((r) => r.watch);
   const quiet = s.rows.filter((r) => !r.attention && !r.watch);
+  const n = attention.length;
+  const rest = quiet.length + watch.length;
   return (
-    <section className="glass-panel p-sp4" aria-label="Today's stance">
-      <div className="flex flex-wrap items-baseline justify-between gap-sp2">
-        <h2 className="text-[15px] font-bold text-t1">Today&rsquo;s stance</h2>
-        <span className="mono text-[11px] text-t3">{s.as_of ? `as of ${s.as_of} close` : "no data yet"}</span>
+    <section className="flex flex-col gap-sp4" aria-label="Today's stance">
+      <div>
+        <p className="text-[13px] text-t2">{s.as_of ? `After the close on ${s.as_of}` : "No data yet"}</p>
+        <h1 className="text-[30px] leading-tight text-t1 md:text-[40px]">
+          {n === 0 ? "Nothing to look at today." : n === 1 ? "One thing to look at." : `${n} things to look at.`}
+          {n > 0 && rest > 0 && ` The other ${rest === 1 ? "one is" : `${rest} need no action`}${rest === 1 ? " quiet." : "."}`}
+        </h1>
       </div>
+      <div className="glass-panel p-sp4">
       {s.macro_line && <p className="mt-1 text-[11px] leading-snug text-t3">{s.macro_line}</p>}
       <p className="mt-1 text-[12px] text-t2">
         {attention.length ? (
@@ -103,6 +109,7 @@ export function StancePanel() {
         </details>
       )}
       <p className="mt-sp3 text-[10px] text-t3">Simulated research signals from daily closes, not investment advice. Past results do not predict future returns.</p>
+      </div>
     </section>
   );
 }

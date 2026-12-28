@@ -71,7 +71,6 @@ export function Hero() {
             "No credit card required",
             "5 free verifications per account",
             "Research tool, not advice",
-            "E&O insured",
           ].map((p) => (
             <div key={p} className="flex items-center gap-sp2">
               <span className="text-teal">✓</span>

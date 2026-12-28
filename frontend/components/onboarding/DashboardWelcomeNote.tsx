@@ -7,7 +7,7 @@ import { GUIDE_DASHBOARD_WELCOME, DASHBOARD_WELCOME_SEEN_KEY } from "@/lib/glass
 
 /**
  * Replaces the old 4-slide WelcomeTour (Welcome to GlassBox / Dashboard /
- * My Agents / Reports) with ONE small, dismissible, one-time note --
+ * Committee / Reports) with ONE small, dismissible, one-time note --
  * per the product decision that the real onboarding wizard (Concern ->
  * Portfolio -> Verify -> Alerts, all now introduced by GlassBox Guide)
  * is the actual walkthrough, and a second full tour of the same ground
@@ -51,7 +51,7 @@ export function DashboardWelcomeNote() {
       <GuideBubble message={GUIDE_DASHBOARD_WELCOME} compact />
       <div className="flex shrink-0 items-center gap-sp3">
         <Link href="/agents" onClick={dismiss} className="whitespace-nowrap text-[12px] font-semibold text-teal hover:underline">
-          My Agents →
+          Committee →
         </Link>
         <button
           type="button"
