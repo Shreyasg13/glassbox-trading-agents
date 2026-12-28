@@ -392,6 +392,20 @@ class CustomAgent(BaseModel):
     strategy: str = Field(..., min_length=10, max_length=800)
 
 
+class ApiKeyCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=40)
+
+
+class ApiKeyExchange(BaseModel):
+    api_key: str = Field(..., max_length=100)
+
+
+class ApiToken(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+
+
 class AlertContacts(BaseModel):
     """Where to text a user. E.164 (+ and country code), or null to remove it. No texts are sent yet."""
 

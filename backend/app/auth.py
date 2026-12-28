@@ -35,11 +35,12 @@ from typing import Literal, Optional
 
 import bcrypt
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 
-from . import db
+from . import api_keys, db
+from .rate_limit import SlidingWindowLimiter
 
 log = logging.getLogger("glassbox.auth")
 
@@ -275,25 +276,61 @@ def create_access_token(payload: TokenPayload) -> str:
     return jwt.encode(claims, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def decode_token(token: str) -> TokenPayload:
+API_TOKEN_EXPIRE_MINUTES = 15
+_API_PATH_PREFIX = "/api/me/"
+_api_token_limiter = SlidingWindowLimiter(60, detail="Too many API requests; wait a minute")
+
+
+def create_api_token(username: str, key_id: str) -> str:
+    """A read-only token for one API key. Always role viewer, whatever the account is."""
+    now = datetime.now(timezone.utc)
+    claims = {"sub": username, "role": "viewer", "scope": "read", "kid": key_id, "iat": now, "exp": now + timedelta(minutes=API_TOKEN_EXPIRE_MINUTES)}
+    return jwt.encode(claims, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def _claims(token: str) -> dict:
     try:
         # `algorithms` is pinned to HS256 (never read from the token's own
         # header) and exp/sub are mandatory, so a token missing either is
         # rejected instead of treated as non-expiring or anonymous.
-        raw = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]})
+        return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM], options={"require": ["exp", "sub"]})
+    except jwt.PyJWTError as exc:
+        raise _bad_token() from exc
+
+
+def _bad_token() -> HTTPException:
+    return HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Could not validate credentials", headers={"WWW-Authenticate": "Bearer"})
+
+
+def _payload(raw: dict) -> TokenPayload:
+    try:
         return TokenPayload(sub=raw["sub"], role=raw["role"])
-    except (jwt.PyJWTError, KeyError, ValueError) as exc:  # ValueError covers pydantic's ValidationError (bad role)
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from exc
+    except (KeyError, ValueError) as exc:  # ValueError covers pydantic's ValidationError (bad role)
+        raise _bad_token() from exc
 
 
-async def get_current_user(token: str | None = Depends(oauth2_scheme)) -> TokenPayload:
+def decode_token(token: str) -> TokenPayload:
+    """A signed-in session token. API-key tokens are refused here, so every other caller denies them by default."""
+    raw = _claims(token)
+    if "scope" in raw:
+        raise _bad_token()
+    return _payload(raw)
+
+
+async def get_current_user(request: Request, token: str | None = Depends(oauth2_scheme)) -> TokenPayload:
     if token is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
-    return decode_token(token)
+    raw = _claims(token)
+    if "scope" not in raw:
+        return _payload(raw)
+    # An API-key token: the one place it is accepted, and only for reading the owner's own data.
+    if request.method not in ("GET", "HEAD") or not request.url.path.startswith(_API_PATH_PREFIX):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="API tokens can only read your own data under /api/me/")
+    user = _payload(raw)
+    if raw.get("scope") != "read" or not api_keys.still_exists(user.sub, raw.get("kid", "")):
+        raise _bad_token()  # removing a key ends its tokens at once
+    _api_token_limiter.check(user.sub)
+    return TokenPayload(sub=user.sub, role="viewer")
 
 
 async def get_current_user_optional(token: str | None = Depends(oauth2_scheme)) -> Optional[TokenPayload]:

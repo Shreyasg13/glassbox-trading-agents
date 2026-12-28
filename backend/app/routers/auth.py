@@ -5,7 +5,8 @@ from fastapi.concurrency import run_in_threadpool
 
 from .. import auth as auth_module
 from .. import db
-from ..models import LoginRequest, SignupRequest, Token
+from .. import api_keys
+from ..models import ApiKeyExchange, ApiToken, LoginRequest, SignupRequest, Token
 from ..rate_limit import login_lockout, rate_limit_login, rate_limit_signup
 from ..auth import require_role
 
@@ -31,6 +32,16 @@ async def login(payload: LoginRequest):
     token = auth_module.create_access_token(identity)
     db.log_audit(identity.sub, "auth.login_success", "auth", None, {})
     return Token(access_token=token, role=identity.role)
+
+
+@router.post("/token", response_model=ApiToken, dependencies=[Depends(require_role("public")), Depends(rate_limit_login)])
+async def api_token(payload: ApiKeyExchange):
+    """Exchange a personal API key for a 15-minute, read-only token."""
+    found = await run_in_threadpool(api_keys.find, payload.api_key)
+    if found is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+    row, key_id = found
+    return ApiToken(access_token=auth_module.create_api_token(row["username"], key_id), expires_in=auth_module.API_TOKEN_EXPIRE_MINUTES * 60)
 
 
 @router.post("/signup", response_model=Token, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_role("public")), Depends(rate_limit_signup)])

@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from fastapi.concurrency import run_in_threadpool
+from .. import api_keys
 from .. import data_source as ds
 from .. import flags
 from .. import db
@@ -35,6 +36,7 @@ from .. import llm_router
 from ..rate_limit import check_user_heavy, check_user_report
 from ..models import (
     AlertContacts,
+    ApiKeyCreate,
     AgentConfig,
     AgentSubscriptions,
     CustomAgents,
@@ -137,6 +139,35 @@ async def set_my_alert_contacts(body: AlertContacts, user: TokenPayload = Depend
     db.update_user(row["id"], {"alert_phone": body.phone})
     db.log_audit(user.sub, "me.alert_contacts_updated", "user", row["id"], {"phone": bool(body.phone)})  # never the number itself
     return body
+
+
+@router.get("/api-keys")
+async def list_my_api_keys(user: TokenPayload = Depends(get_current_user)) -> Dict[str, Any]:
+    row = None if user.sub.lower() in RESERVED_USERNAMES else db.get_user_by_username(user.sub)
+    return {"keys": api_keys.listing(row or {})}
+
+
+@router.post("/api-keys", status_code=status.HTTP_201_CREATED)
+async def create_my_api_key(body: ApiKeyCreate, user: TokenPayload = Depends(get_current_user)) -> Dict[str, Any]:
+    """The key is in this response only; we keep a hash."""
+    row = _require_real_user_row(user)
+    try:
+        key, entry = api_keys.create(row, body.name.strip() or "key")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    db.log_audit(user.sub, "me.api_key_created", "user", row["id"], {"key_id": entry["id"]})
+    return {**entry, "api_key": key}
+
+
+@router.delete("/api-keys/{key_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_my_api_key(key_id: str, user: TokenPayload = Depends(get_current_user)) -> None:
+    row = _require_real_user_row(user)
+    keys = row.get("api_keys") or []
+    left = [k for k in keys if k.get("id") != key_id]
+    if len(left) == len(keys):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such key")
+    db.update_user(row["id"], {"api_keys": left})
+    db.log_audit(user.sub, "me.api_key_removed", "user", row["id"], {"key_id": key_id})
 
 
 _CUSTOM_PREAMBLE = (

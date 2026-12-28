@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy · GlassBox", description: "
 const sections: [string, string[]][] = [
   ["What we keep about you", [
     "Your username and a scrambled (hashed) form of your password. If you sign in with Google, the email address Google gives us.",
-    "Only if you give them: an email address for the digest, a phone number for text alerts (no texts are sent yet), your stock list, your committee choices and the strategies you write.",
+    "Only if you give them: an email address for the digest, a phone number for text alerts (no texts are sent yet), your stock list, your committee choices, the strategies you write, and a hash of any API key you create.",
     "A record of account actions, such as signing in or saving settings, under your username.",
   ]],
   ["Visits", [

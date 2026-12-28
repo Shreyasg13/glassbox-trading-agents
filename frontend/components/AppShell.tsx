@@ -16,6 +16,7 @@ const userLinks: NavItem[] = [
   { href: "/track-record", label: "Track record", icon: "◔" },
   { href: "/agents", label: "Committee", icon: "⚗" },
   { href: "/macro", label: "Economy", icon: "◷" },
+  { href: "/developers", label: "API", icon: "⌘" },
   { href: "/reports", label: "Reports", icon: "▤" },
   { href: "/onboarding", label: "Setup", icon: "✦" },
 ];
@@ -26,6 +27,7 @@ const ICONS: Record<string, React.ReactNode> = {
   "/ask": <><path d="M4 5h16v11H11l-5 4v-4H4z"/></>,
   "/track-record": <><path d="M4 16l5-5 4 3 7-8M4 20h16"/></>,
   "/agents": <><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6"/></>,
+  "/developers": <path d="M8 7 3 12l5 5M16 7l5 5-5 5"/>,
   "/macro": <><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></>,
   "/reports": <><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></>,
   "/onboarding": <><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></>,
