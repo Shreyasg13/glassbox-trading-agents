@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { McpHowTo } from "@/components/McpHowTo";
@@ -24,6 +25,9 @@ const num = (x: number) => x.toLocaleString("en-US");
 export default function ErrorRatePage() {
   const q = useQuery({ queryKey: ["public-error-rate"], queryFn: () => apiFetch<ErrorRate>("/api/public/error-rate"), retry: 1 });
   const d = q.data;
+  // days arrive newest first
+  const firstBad = d ? d.days.findIndex((x) => x.failed > 0) : -1;
+  const cleanRun = d ? (firstBad === -1 ? d.days.length : firstBad) : 0;
   return (
     <section className="mx-auto max-w-[860px] px-sp6 py-sp10">
       <h1 className="text-[34px] leading-tight text-t1">How often we get a number wrong</h1>
@@ -48,6 +52,15 @@ export default function ErrorRatePage() {
               </div>
             ))}
           </dl>
+
+          {cleanRun > 1 && (
+            <p className="mt-sp5 text-[16px] text-t1">
+              <b>{cleanRun} committee days in a row</b> with no failed figure.
+            </p>
+          )}
+          <p className="mt-sp3 text-[14px] text-t2">
+            Want to follow your own idea? <Link href="/agents" className="font-semibold text-teal">Build your own committee</Link> and watch its paper record.
+          </p>
 
           <h2 className="mt-sp8 text-[22px] text-t1">What this does and does not cover</h2>
           <ul className="mt-sp3 list-disc pl-sp5 text-[14px] text-t2">
