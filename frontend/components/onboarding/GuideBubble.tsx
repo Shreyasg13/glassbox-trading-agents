@@ -62,7 +62,7 @@ export function useCaptionSweep(message: string) {
 
 /**
  * The GlassBox Guide's avatar + name/role badge -- shared across
- * onboarding, the dashboard welcome note, and My Agents, so the Guide
+ * onboarding, the dashboard welcome note, and Committee, so the Guide
  * reads as one consistent identity everywhere it appears.
  */
 export function GuideAvatar({ size = 38 }: { size?: number }) {
@@ -95,7 +95,7 @@ export function GuideAvatar({ size = 38 }: { size?: number }) {
  * step automatically without waiting for that click -- gated on
  * `voice.enabled`, which the onboarding intro's "Get Started" button
  * turns on via a real user gesture before the first step ever renders.
- * Outside onboarding (dashboard welcome note, My Agents), voice stays
+ * Outside onboarding (dashboard welcome note, Committee), voice stays
  * click-only. stop() fires on unmount so navigating away cuts audio off
  * cleanly (the `key`-driven remount from step to step in OnboardingFlow
  * already causes this unmount naturally).

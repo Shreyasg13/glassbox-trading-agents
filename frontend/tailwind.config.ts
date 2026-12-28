@@ -40,8 +40,8 @@ const config: Config = {
         t4: "var(--c-t4)",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "monospace"],
+        sans: ["var(--font)"],
+        mono: ["var(--mono)"],
       },
       spacing: {
         sp1: "4px",
@@ -54,9 +54,9 @@ const config: Config = {
         sp10: "40px",
       },
       borderRadius: {
-        r1: "6px",
-        r2: "10px",
-        r3: "14px",
+        r1: "8px",
+        r2: "12px",
+        r3: "20px",
         r4: "20px",
       },
       boxShadow: {

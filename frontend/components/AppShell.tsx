@@ -10,15 +10,38 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 type NavItem = { href: string; label: string; icon: string };
 
 const userLinks: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: "◈" },
-  { href: "/onboarding", label: "Onboarding", icon: "✦" },
+  { href: "/dashboard", label: "Today", icon: "◈" },
   { href: "/notifications", label: "Inbox", icon: "✉" },
-  { href: "/ask", label: "Assistant", icon: "◎" },
+  { href: "/ask", label: "Ask", icon: "◎" },
   { href: "/track-record", label: "Track record", icon: "◔" },
-  { href: "/macro", label: "Macro", icon: "◷" },
+  { href: "/agents", label: "Committee", icon: "⚗" },
+  { href: "/macro", label: "Economy", icon: "◷" },
   { href: "/reports", label: "Reports", icon: "▤" },
-  { href: "/agents", label: "My Agents", icon: "⚗" },
+  { href: "/onboarding", label: "Setup", icon: "✦" },
 ];
+
+const ICONS: Record<string, React.ReactNode> = {
+  "/dashboard": <><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></>,
+  "/notifications": <><path d="M4 5h16v14H4z"/><path d="M4 13h5l1 3h4l1-3h5"/></>,
+  "/ask": <><path d="M4 5h16v11H11l-5 4v-4H4z"/></>,
+  "/track-record": <><path d="M4 16l5-5 4 3 7-8M4 20h16"/></>,
+  "/agents": <><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3 3 0 0 1 0 6M18 14c2 1 3 3 3 6"/></>,
+  "/macro": <><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></>,
+  "/reports": <><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></>,
+  "/onboarding": <><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></>,
+};
+
+function NavIcon({ href }: { href: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICONS[href]}
+    </svg>
+  );
+}
+
+// The phone tab bar holds the first five; the rest stay reachable from the top bar.
+const tabLinks = userLinks.slice(0, 5);
+const moreLinks = userLinks.slice(5);
 
 const adminLinks: NavItem[] = [
   { href: "/admin/strategy", label: "Strategy", icon: "✧" },
@@ -61,13 +84,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="grid min-h-screen grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)]">
       <aside className="hidden flex-col gap-sp1 border-r border-border bg-bg1/90 p-sp3 md:flex">
         <Link href="/" className="mb-sp6 flex items-center gap-sp3 px-sp3 py-sp2">
-          <div className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-r2 bg-gradient-to-br from-teal to-blue text-[13px] font-extrabold text-bg shadow-teal">
-            G
-          </div>
-          <div>
-            <div className="text-[15px] font-extrabold tracking-tight text-t1">GlassBox</div>
-            <div className="mono text-[9px] uppercase tracking-wide text-t3">live</div>
-          </div>
+          <svg width="34" height="34" viewBox="4 4 56 56" fill="none" stroke="currentColor" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-teal">
+            <path d="M50 18.4 32 8 11.2 20V44L32 56 52.8 44V31L34 41.8" />
+          </svg>
+          <div className="text-[20px] font-bold tracking-tight text-t1">GlassBox</div>
         </Link>
 
         <div className="px-sp3 pb-sp2 text-[10px] font-bold uppercase tracking-wide text-t4">
@@ -117,14 +137,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="flex flex-col">
-        <div className="glass-nav sticky top-0 z-40 flex items-center gap-sp4 px-sp5 py-sp3">
-          <span className="mono text-[11px] text-t3">GlassBox</span>
+      <div className="flex min-h-screen min-w-0 flex-col">
+        <div className="glass-nav sticky top-0 z-40 flex flex-wrap items-center gap-x-sp4 gap-y-sp2 px-sp5 py-sp3">
+          <Link href="/" className="text-[15px] font-bold text-t1 md:hidden">GlassBox</Link>
+          <nav aria-label="More" className="flex gap-sp3 text-[13px] md:hidden">
+            {(token ? moreLinks : []).map((l) => (
+              <Link key={l.href} href={l.href} className="py-sp2 text-t2">{l.label}</Link>
+            ))}
+          </nav>
           <div className="flex-1" />
-          <div className="flex items-center gap-sp2 rounded-r4 border border-green-dim bg-green-dim px-sp3 py-1 text-[11px] font-semibold text-green">
-            <span className="h-[6px] w-[6px] animate-pulse rounded-full bg-green" />
-            MARKET OPEN
-          </div>
           <NotificationBell />
           <ThemeToggle />
           {/* Always visible regardless of viewport -- the sidebar's own
@@ -148,6 +169,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-sp5 py-sp6">{children}</main>
+        {token && (
+          <nav aria-label="Main" className="sticky bottom-0 z-40 flex border-t border-border bg-panel px-sp1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1 md:hidden">
+            {tabLinks.map((l) => {
+              const active = pathname.startsWith(l.href);
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] ${active ? "font-bold text-teal" : "text-t2"}`}
+                >
+                  <NavIcon href={l.href} />
+                  {l.label === "Track record" ? "Record" : l.label}
+                </Link>
+              );
+            })}
+          </nav>
+        )}
       </div>
     </div>
   );
@@ -158,15 +197,10 @@ function SidebarLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={item.href}
       className={`relative flex items-center gap-sp3 rounded-r2 px-sp3 py-2 text-[13px] font-medium transition-all duration-150 ${
-        active ? "bg-teal-dim font-semibold text-teal" : "text-t2 hover:translate-x-0.5 hover:bg-panel hover:text-t1"
+        active ? "bg-t1 font-semibold text-bg" : "text-t1 hover:bg-bg3"
       }`}
     >
-      <span
-        className={`absolute left-0 top-1/2 h-[16px] w-[3px] -translate-y-1/2 rounded-r1 bg-teal shadow-teal transition-opacity duration-150 ${
-          active ? "opacity-100" : "opacity-0"
-        }`}
-      />
-      <span className="w-[18px] text-center opacity-80">{item.icon}</span>
+      <span className="grid w-[18px] place-items-center">{ICONS[item.href] ? <NavIcon href={item.href} /> : item.icon}</span>
       {item.label}
     </Link>
   );

@@ -157,7 +157,7 @@ export default function MyAgentsPage() {
   return (
     <div className="flex flex-col gap-sp5">
       <div>
-        <h1 className="text-[18px] font-bold text-t1">My Agents</h1>
+        <h1 className="text-[18px] font-bold text-t1">Committee</h1>
         <p className="mt-sp1 text-[12.5px] text-t3">
           Choose which agents run when you generate a report. Leave everything unchecked to run the
           full committee (the default).
