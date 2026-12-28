@@ -330,6 +330,7 @@ export default function MyAgentsPage() {
           buildBody={(input) => ({ input })}
           inputPlaceholder="Which ticker should this report analyze? e.g. AAPL"
           runLabel="Run My Report"
+          requireInput
         />
       </GlassPanel>
 
