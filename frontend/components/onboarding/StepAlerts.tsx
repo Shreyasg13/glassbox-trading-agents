@@ -1,5 +1,5 @@
 import type { OnboardingState } from "./types";
-import { thresholdLabel } from "./types";
+import { emailOk, phoneOk, thresholdLabel } from "./types";
 
 const alertTypeMeta = [
   { key: "crisis" as const, icon: "⚡", bg: "rgba(232,68,90,.1)", title: "Crisis Alerts", sub: "When risk factors breach thresholds" },
@@ -8,7 +8,7 @@ const alertTypeMeta = [
   { key: "marketEvents" as const, icon: "🌐", bg: "rgba(136,146,176,.08)", title: "Market Events", sub: "Macro events that may affect holdings" },
 ];
 
-const deliveryOptions = ["✉ Email", "🔔 In-app", "📱 SMS", "💬 Slack"];
+const deliveryOptions = ["✉ Email", "🔔 In-app", "📱 SMS"];
 const frequencies: { id: OnboardingState["frequency"]; label: string }[] = [
   { id: "realtime", label: "Real-time" },
   { id: "daily", label: "Daily digest" },
@@ -100,6 +100,25 @@ export function StepAlerts({
           );
         })}
       </div>
+
+      {state.delivery.includes("Email") && (
+        <label className="mb-sp4 flex flex-col gap-sp1 text-[12px] font-semibold text-t3">
+          Email address for alerts
+          <input className="input" type="email" autoComplete="email" required value={state.email} onChange={(e) => onChange({ email: e.target.value })} placeholder="name@example.com" />
+          <span className={`font-normal ${state.email && !emailOk(state.email) ? "text-red" : "text-t3"}`}>
+            {state.email && !emailOk(state.email) ? "Enter an address like name@example.com." : "We send a link to this address first. Nothing else is sent until you open it."}
+          </span>
+        </label>
+      )}
+      {state.delivery.includes("SMS") && (
+        <label className="mb-sp4 flex flex-col gap-sp1 text-[12px] font-semibold text-t3">
+          Mobile number for texts
+          <input className="input" type="tel" autoComplete="tel" required value={state.phone} onChange={(e) => onChange({ phone: e.target.value })} placeholder="+1 212 555 0123" />
+          <span className={`font-normal ${state.phone && !phoneOk(state.phone) ? "text-red" : "text-t3"}`}>
+            {state.phone && !phoneOk(state.phone) ? "Start with + and your country code." : "Text alerts are not being sent yet. We save the number on your account for when they are."}
+          </span>
+        </label>
+      )}
 
       <div className="mb-2 text-[9.5px] font-bold uppercase tracking-wider text-t3">
         Alert frequency

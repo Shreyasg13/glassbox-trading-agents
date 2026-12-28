@@ -34,6 +34,7 @@ from ..auth import RESERVED_USERNAMES, TokenPayload, get_current_user
 from .. import llm_router
 from ..rate_limit import check_user_heavy, check_user_report
 from ..models import (
+    AlertContacts,
     AgentConfig,
     AgentSubscriptions,
     CustomAgents,
@@ -128,6 +129,14 @@ async def my_committee_record(risk: str = "moderate", user: TokenPayload = Depen
     members = {a["name"] for a in db.list_agents() if a["id"] in ids}
     out = await run_in_threadpool(lambda: my_committee.record(db.list_all_committee_runs(), paper_cycle.load_book(), members, risk))
     return {**out, "members": sorted(members), "chosen": bool(chosen), "risk": risk}
+
+
+@router.put("/alert-contacts", response_model=AlertContacts)
+async def set_my_alert_contacts(body: AlertContacts, user: TokenPayload = Depends(get_current_user)):
+    row = _require_real_user_row(user)
+    db.update_user(row["id"], {"alert_phone": body.phone})
+    db.log_audit(user.sub, "me.alert_contacts_updated", "user", row["id"], {"phone": bool(body.phone)})  # never the number itself
+    return body
 
 
 _CUSTOM_PREAMBLE = (

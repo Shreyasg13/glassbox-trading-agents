@@ -392,6 +392,12 @@ class CustomAgent(BaseModel):
     strategy: str = Field(..., min_length=10, max_length=800)
 
 
+class AlertContacts(BaseModel):
+    """Where to text a user. E.164 (+ and country code), or null to remove it. No texts are sent yet."""
+
+    phone: Optional[str] = Field(default=None, pattern=r"^\+[1-9]\d{7,14}$")
+
+
 class CustomAgents(BaseModel):
     agents: List[CustomAgent] = Field(default_factory=list, max_length=3)
 
