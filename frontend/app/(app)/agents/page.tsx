@@ -27,14 +27,14 @@ function OwnAgents({ token }: { token: string }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CustomAgent>({ name: "", strategy: "" });
   const { data, isError } = useQuery({
-    queryKey: ["me-custom-agents"],
+    queryKey: ["me-custom-agents", token],
     queryFn: () => apiFetch<{ agents: CustomAgent[] }>("/api/me/custom-agents", { token }),
   });
   const save = useMutation({
     mutationFn: (agents: CustomAgent[]) =>
       apiFetch<{ agents: CustomAgent[] }>("/api/me/custom-agents", { method: "PUT", body: JSON.stringify({ agents }), token }),
     onSuccess: (saved, sent) => {
-      qc.setQueryData(["me-custom-agents"], saved);
+      qc.setQueryData(["me-custom-agents", token], saved);
       if (sent.length > (data?.agents.length ?? 0)) setDraft({ name: "", strategy: "" });
     },
   });
@@ -108,7 +108,7 @@ export default function MyAgentsPage() {
   });
 
   const { data: subscriptions } = useQuery({
-    queryKey: ["me-agent-subscriptions"],
+    queryKey: ["me-agent-subscriptions", token],
     queryFn: () => apiFetch<AgentSubscriptions>("/api/me/agent-subscriptions", { token: token ?? undefined }),
     enabled: !!token,
   });
@@ -132,7 +132,7 @@ export default function MyAgentsPage() {
       }),
     onSuccess: () => {
       setSaveError(null);
-      qc.invalidateQueries({ queryKey: ["me-agent-subscriptions"] });
+      qc.invalidateQueries({ queryKey: ["me-agent-subscriptions", token] });
     },
     onError: (err) => setSaveError(err instanceof ApiError ? err.message : "Save failed"),
   });

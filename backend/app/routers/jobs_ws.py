@@ -7,13 +7,14 @@ the terminal `status` frame (job_events.JobBroadcaster.finish does this).
 """
 from __future__ import annotations
 
+import asyncio
 import json
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Depends
 
 from .. import db
 from ..job_events import broadcaster
-from ..auth import require_role
+from ..auth import decode_token, require_role
 
 router = APIRouter(tags=["ws"])
 
@@ -28,6 +29,21 @@ async def ws_job(websocket: WebSocket, job_id: str, role: str = Depends(require_
         )
         await websocket.close()
         return
+
+    # A user's job carries their own text and results: the first message must be that user's token
+    # (browsers cannot set headers on a WebSocket, and a token in the URL would end up in logs).
+    if job.get("owner"):
+        try:
+            token = await asyncio.wait_for(websocket.receive_text(), timeout=10)
+            allowed = decode_token(token).sub == job["owner"]
+        except WebSocketDisconnect:
+            return
+        except Exception:  # noqa: BLE001 -- timeout, malformed or expired token
+            allowed = False
+        if not allowed:
+            await websocket.close(code=1008)
+            return
+        job = db.get_job(job_id) or job  # it may have finished while we waited
 
     # Job already finished before the client connected: send the final
     # status and close immediately rather than waiting for a broadcast
