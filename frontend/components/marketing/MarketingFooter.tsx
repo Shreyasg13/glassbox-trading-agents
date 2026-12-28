@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export function MarketingFooter() {
   return (
     <footer className="border-t border-border px-sp6 pb-[88px] pt-sp8 md:px-sp10 md:pb-sp8">
@@ -15,7 +17,8 @@ export function MarketingFooter() {
             <a href="#" className="hover:text-t1">Privacy Policy</a>
             <a href="#" className="hover:text-t1">Terms of Service</a>
             <a href="#" className="hover:text-t1">Disclaimer</a>
-            <a href="/blog" className="hover:text-t1">Blog</a>
+            <Link href="/blog" className="hover:text-t1">Blog</Link>
+            <Link href="/error-rate" className="hover:text-t1">Error rate</Link>
             <a href="#" className="hover:text-t1">Contact</a>
           </div>
         </div>

@@ -1,6 +1,7 @@
 """Public endpoints that require no authentication."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
@@ -10,6 +11,7 @@ from pydantic import BaseModel, Field
 from .. import casebook, comments, disclaimer, scoring, studio
 from ..auth import require_role
 from ..rate_limit import SlidingWindowLimiter, client_key
+from ..verification import health
 
 router = APIRouter(prefix="/api/public", tags=["public"])
 
@@ -83,6 +85,12 @@ async def track_record_summary() -> dict[str, Any]:
         return summary
 
     return await run_in_threadpool(_compute)
+
+
+@router.get("/error-rate", dependencies=[Depends(require_role("public"))])
+async def error_rate() -> dict[str, Any]:
+    """Public error rate of the numeric claim checks on committee runs: counts only, no symbols, values or reasons."""
+    return await run_in_threadpool(health.public_summary, datetime.now(timezone.utc).date())
 
 
 @router.get("/casebook", dependencies=[Depends(require_role("public"))])

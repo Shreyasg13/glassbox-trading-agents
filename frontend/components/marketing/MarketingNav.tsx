@@ -18,6 +18,7 @@ const links = [
   { href: "/#strategy-lenses", label: "Strategy Lenses" },
   { href: "/#access", label: "Free access" },
   { href: "/blog", label: "Blog" },
+  { href: "/error-rate", label: "Error rate" },
 ];
 
 export function MarketingNav() {
