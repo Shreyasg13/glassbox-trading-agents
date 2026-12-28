@@ -1,7 +1,7 @@
 export type ConcernId = "ai-verify" | "influencers" | "volatility" | "retirement";
 
 export type OnboardingState = {
-  concern: ConcernId | null;
+  concerns: ConcernId[];
   tickers: string[];
   alertTypes: {
     crisis: boolean;
@@ -15,7 +15,7 @@ export type OnboardingState = {
 };
 
 export const initialOnboardingState: OnboardingState = {
-  concern: null,
+  concerns: [],
   tickers: ["AAPL", "MSFT", "NVDA", "TSLA"],
   alertTypes: {
     crisis: true,

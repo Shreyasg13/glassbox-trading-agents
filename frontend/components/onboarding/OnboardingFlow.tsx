@@ -24,7 +24,7 @@ import {
   onboardingCompleteKey,
 } from "@/lib/glassboxGuide";
 
-// Four real steps -- Your concern, Portfolio, First verify, Alerts. The
+// Four real steps -- Your concerns, Portfolio, First verify, Alerts. The
 // agent-pick step that used to sit at index 0 is retired: it was a second,
 // confusing identity alongside Aria (the actual, single guide persona),
 // not a feature anyone's flow depended on downstream (OnboardingState's
@@ -67,7 +67,7 @@ export function OnboardingFlow() {
       if (raw) {
         const parsed = JSON.parse(raw) as Persisted;
         setStep(parsed.step);
-        setState(parsed.state);
+        setState({ ...initialOnboardingState, ...parsed.state }); // older saved drafts have no `concerns`
       }
     } catch {
       // malformed/inaccessible storage -- start fresh from the intro
@@ -165,9 +165,11 @@ export function OnboardingFlow() {
       <div className="hidden lg:block">
         <div className="sticky top-sp5">
           <AriaHero key={step} message={stepMessage} autoSpeak />
-          {step === 0 && state.concern && (
+          {step === 0 && state.concerns.length > 0 && (
             <p className="-mt-sp2 mb-sp4 rounded-r3 border border-teal/[0.18] bg-teal/[0.05] p-sp3 text-[12px] text-teal">
-              {GUIDE_CONCERN_ACK[state.concern]}
+              {state.concerns.map((c) => (
+                <span key={c} className="block">{GUIDE_CONCERN_ACK[c]}</span>
+              ))}
             </p>
           )}
           {step === 1 && (
@@ -200,7 +202,7 @@ export function OnboardingFlow() {
             footer below never gets pushed off-screen with it. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-sp6 py-sp4">
           {step === 0 && (
-            <StepConcern value={state.concern} onChange={(concern) => patch({ concern })} />
+            <StepConcern value={state.concerns} onChange={(concerns) => patch({ concerns })} />
           )}
           {step === 1 && (
             <StepPortfolio tickers={state.tickers} onTickersChange={(tickers) => patch({ tickers })} />
