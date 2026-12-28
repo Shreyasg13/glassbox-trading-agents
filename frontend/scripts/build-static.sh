@@ -5,6 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export STATIC_EXPORT=1 MSYS_NO_PATHCONV=1
 export NEXT_BASE_PATH="${NEXT_BASE_PATH:-/lab/glassbox}"
+export NEXT_PUBLIC_BASE_PATH="$NEXT_BASE_PATH"
 export NEXT_PUBLIC_API_URL="${NEXT_PUBLIC_API_URL:-https://api.shreyashgondane.com}"
 export NEXT_PUBLIC_WS_URL="${NEXT_PUBLIC_WS_URL:-wss://api.shreyashgondane.com/ws/signals}"
 mv app/share ../.share.static-off
