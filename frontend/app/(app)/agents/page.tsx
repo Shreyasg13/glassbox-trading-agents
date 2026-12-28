@@ -18,6 +18,71 @@ type AgentSummary = {
 };
 
 type AgentSubscriptions = { agent_ids: string[] };
+type CustomAgent = { name: string; strategy: string };
+
+const MAX_CUSTOM = 3;
+
+/** The user's own committee members: a name and a strategy in plain words. */
+function OwnAgents({ token }: { token: string }) {
+  const qc = useQueryClient();
+  const [draft, setDraft] = useState<CustomAgent>({ name: "", strategy: "" });
+  const { data, isError } = useQuery({
+    queryKey: ["me-custom-agents"],
+    queryFn: () => apiFetch<{ agents: CustomAgent[] }>("/api/me/custom-agents", { token }),
+  });
+  const save = useMutation({
+    mutationFn: (agents: CustomAgent[]) =>
+      apiFetch<{ agents: CustomAgent[] }>("/api/me/custom-agents", { method: "PUT", body: JSON.stringify({ agents }), token }),
+    onSuccess: (saved, sent) => {
+      qc.setQueryData(["me-custom-agents"], saved);
+      if (sent.length > (data?.agents.length ?? 0)) setDraft({ name: "", strategy: "" });
+    },
+  });
+  const agents = data?.agents ?? [];
+  const valid = draft.name.trim().length > 0 && draft.strategy.trim().length >= 10;
+
+  return (
+    <GlassPanel variant="accent">
+      <h2 className="mb-sp1 text-[15px] font-bold text-t1">Your own agents</h2>
+      <p className="mb-sp4 text-[11.5px] text-t3">
+        Add up to {MAX_CUSTOM} agents with your own strategy. They vote alongside the agents you chose above when you run a
+        report. Do not include personal or account details.
+      </p>
+      <ul className="flex flex-col gap-sp2">
+        {agents.map((a, i) => (
+          <li key={i} className="flex items-start gap-sp3 rounded-r2 bg-panel px-sp3 py-sp2">
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-semibold text-t1">{a.name}</div>
+              <div className="break-words text-[11px] text-t3">{a.strategy}</div>
+            </div>
+            <button type="button" className="text-[11.5px] font-semibold text-red hover:underline" disabled={save.isPending}
+              onClick={() => save.mutate(agents.filter((_, j) => j !== i))}>
+              Remove
+            </button>
+          </li>
+        ))}
+      </ul>
+      {agents.length < MAX_CUSTOM && (
+        <form className="mt-sp3 flex flex-col gap-sp2"
+          onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate([...agents, { name: draft.name.trim(), strategy: draft.strategy.trim() }]); }}>
+          <input className="input" aria-label="Agent name" placeholder="Agent name, e.g. Dividend hunter" maxLength={40}
+            value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+          <textarea className="input min-h-[90px]" aria-label="Strategy" maxLength={800}
+            placeholder="Strategy in your own words, e.g. Prefer companies that raise dividends yearly and carry little debt."
+            value={draft.strategy} onChange={(e) => setDraft({ ...draft, strategy: e.target.value })} />
+          <button type="submit" className="btn btn-primary self-start" disabled={!valid || save.isPending || !data}>
+            {save.isPending ? "Saving…" : "Add agent"}
+          </button>
+        </form>
+      )}
+      {(isError || save.isError) && (
+        <p className="mt-sp2 text-[12px] font-semibold text-red">
+          {save.error instanceof ApiError ? save.error.message : "Your own agents are not available right now."}
+        </p>
+      )}
+    </GlassPanel>
+  );
+}
 
 /**
  * Self-service agent subscriptions + "run my report" -- any logged-in
@@ -174,6 +239,8 @@ export default function MyAgentsPage() {
           {saveError && <span className="text-[12px] font-semibold text-red">{saveError}</span>}
         </div>
       </GlassPanel>
+
+      <OwnAgents token={token} />
 
       <GlassPanel variant="accent">
         <h2 className="mb-sp1 text-[15px] font-bold text-t1">Run My Report</h2>

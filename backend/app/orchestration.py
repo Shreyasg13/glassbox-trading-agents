@@ -220,11 +220,13 @@ async def _run_bounded(
 
 
 async def run_orchestration(
-    orch: OrchestrationConfig, input: Optional[str], *, job_id: Optional[str] = None, allow_failover: bool = True
+    orch: OrchestrationConfig, input: Optional[str], *, job_id: Optional[str] = None, allow_failover: bool = True,
+    extra_agents: Optional[List[AgentConfig]] = None,
 ) -> Dict[str, Any]:
     agent_rows = [(aid, db.get_agent(aid)) for aid in orch.agent_ids]
     missing = [aid for aid, row in agent_rows if row is None]
     agents = [AgentConfig(**row) for _aid, row in agent_rows if row is not None]
+    agents += extra_agents or []  # a user's own agents: never stored in the shared agents table
     if missing and job_id:
         await jobs.log(job_id, f"Skipping unknown agent ids: {missing}")
 
