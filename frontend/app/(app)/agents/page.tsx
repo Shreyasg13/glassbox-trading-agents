@@ -23,6 +23,79 @@ type CustomAgent = { name: string; strategy: string };
 const MAX_CUSTOM = 3;
 
 /** The user's own committee members: a name and a strategy in plain words. */
+type CommitteeRecordData = {
+  from: string | null;
+  to: string | null;
+  lines: { id: string; name: string; value: number; return: number; trades: number }[];
+  calls: { BUY?: number; SELL?: number; HOLD?: number };
+  members: string[];
+  chosen: boolean;
+};
+
+const RISKS = [
+  ["conservative", "Careful (60% invested)"],
+  ["moderate", "Balanced (80% invested)"],
+  ["aggressive", "Bold (95% invested)"],
+];
+
+/** What the saved committee would have done on paper, next to the full committee and to ignoring signals. */
+function CommitteeRecord({ token }: { token: string }) {
+  const [risk, setRisk] = useState("moderate");
+  const q = useQuery({
+    queryKey: ["me-committee-record", token, risk],
+    queryFn: () => apiFetch<CommitteeRecordData>(`/api/me/committee-record?risk=${risk}`, { token }),
+    retry: 1,
+  });
+  const d = q.data;
+  return (
+    <GlassPanel>
+      <div className="flex flex-wrap items-center justify-between gap-sp3">
+        <h2 className="text-[16px] font-bold text-t1">Your committee&rsquo;s paper record</h2>
+        <label className="text-[12.5px] text-t3">
+          Risk{" "}
+          <select value={risk} onChange={(e) => setRisk(e.target.value)} className="rounded-r2 border border-border bg-bg2 px-sp2 py-1 text-t1">
+            {RISKS.map(([v, label]) => (
+              <option key={v} value={v}>{label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {q.isPending && <p className="mt-sp3 text-[12.5px] text-t3">Working it out…</p>}
+      {q.isError && <p className="mt-sp3 text-[12.5px] text-red">The record is not available right now.</p>}
+      {d && !d.from && <p className="mt-sp3 text-[12.5px] text-t3">No committee days are stored yet.</p>}
+      {d?.from && (
+        <>
+          <table className="mt-sp3 w-full text-left text-[13px]">
+            <thead className="text-t3">
+              <tr>
+                <th scope="col" className="py-sp2 font-semibold">$100,000 on paper</th>
+                <th scope="col" className="py-sp2 text-right font-semibold">Now</th>
+                <th scope="col" className="py-sp2 text-right font-semibold">Change</th>
+                <th scope="col" className="py-sp2 text-right font-semibold">Trades</th>
+              </tr>
+            </thead>
+            <tbody className="text-t2">
+              {d.lines.map((l) => (
+                <tr key={l.id} className="border-t border-border">
+                  <th scope="row" className="py-sp2 font-semibold text-t1">{l.name}</th>
+                  <td className="mono py-sp2 text-right">${Math.round(l.value).toLocaleString("en-US")}</td>
+                  <td className={`mono py-sp2 text-right ${l.return < 0 ? "text-red" : ""}`}>{(l.return * 100).toFixed(1)}%</td>
+                  <td className="mono py-sp2 text-right">{l.trades}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-sp3 text-[12px] leading-relaxed text-t3">
+            {d.chosen ? `Members: ${d.members.join(", ")}.` : "No members saved yet, so this counts everyone."} Its calls: {d.calls.BUY ?? 0} buy,{" "}
+            {d.calls.SELL ?? 0} sell, {d.calls.HOLD ?? 0} hold, from {d.from} to {d.to}. This recounts what each member said on the day, before the
+            outcome was known; it is not a new debate. Agents you wrote yourself have no daily history, so they are not in it.
+          </p>
+        </>
+      )}
+    </GlassPanel>
+  );
+}
+
 function OwnAgents({ token }: { token: string }) {
   const qc = useQueryClient();
   const [draft, setDraft] = useState<CustomAgent>({ name: "", strategy: "" });
@@ -133,6 +206,7 @@ export default function MyAgentsPage() {
     onSuccess: () => {
       setSaveError(null);
       qc.invalidateQueries({ queryKey: ["me-agent-subscriptions", token] });
+      qc.invalidateQueries({ queryKey: ["me-committee-record", token] });
     },
     onError: (err) => setSaveError(err instanceof ApiError ? err.message : "Save failed"),
   });
@@ -239,6 +313,8 @@ export default function MyAgentsPage() {
           {saveError && <span className="text-[12px] font-semibold text-red">{saveError}</span>}
         </div>
       </GlassPanel>
+
+      <CommitteeRecord token={token} />
 
       <OwnAgents token={token} />
 

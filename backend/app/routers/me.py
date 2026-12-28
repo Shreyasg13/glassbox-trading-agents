@@ -21,10 +21,14 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from fastapi.concurrency import run_in_threadpool
 from .. import data_source as ds
 from .. import flags
 from .. import db
 from .. import jobs
+from .. import my_committee
+from .. import paper
+from .. import paper_cycle
 from .. import orchestration
 from ..auth import RESERVED_USERNAMES, TokenPayload, get_current_user
 from .. import llm_router
@@ -110,6 +114,20 @@ async def set_my_custom_agents(body: CustomAgents, user: TokenPayload = Depends(
     db.update_user(row["id"], {"custom_agents": [a.model_dump() for a in body.agents]})
     db.log_audit(user.sub, "me.custom_agents_updated", "user", row["id"], {"count": len(body.agents)})
     return body
+
+
+@router.get("/committee-record")
+async def my_committee_record(risk: str = "moderate", user: TokenPayload = Depends(get_current_user)) -> Dict[str, Any]:
+    """Paper record of the committee the user saved (their chosen agents; none chosen = all), recounted from stored days."""
+    if risk not in paper.RISK_POLICY:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"risk must be one of {', '.join(paper.RISK_POLICY)}")
+    row = None if user.sub.lower() in RESERVED_USERNAMES else db.get_user_by_username(user.sub)
+    chosen = set((row or {}).get("subscribed_agent_ids") or [])
+    orch = next((o for o in db.list_orchestrations() if o["name"] == ORCHESTRATION_NAME), None) if not chosen else None
+    ids = chosen or set((orch or {}).get("agent_ids") or [])
+    members = {a["name"] for a in db.list_agents() if a["id"] in ids}
+    out = await run_in_threadpool(lambda: my_committee.record(db.list_all_committee_runs(), paper_cycle.load_book(), members, risk))
+    return {**out, "members": sorted(members), "chosen": bool(chosen), "risk": risk}
 
 
 _CUSTOM_PREAMBLE = (
