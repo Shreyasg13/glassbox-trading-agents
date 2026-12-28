@@ -125,7 +125,9 @@ def _custom_agent_configs(saved: List[Dict[str, Any]], orch: OrchestrationConfig
     """The user's agents as runnable configs, on the same provider/model as the committee's first LLM member."""
     base = next((r for r in (db.get_agent(a) for a in orch.agent_ids) if r and r.get("type") == "llm"), None)
     if base is None:
-        return []
+        if not saved:
+            return []
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Your own agents cannot run right now: the committee has no AI member.")
     return [
         AgentConfig(
             name=f"My agent: {a['name']}", role="Custom", type="llm", provider=base["provider"], model=base["model"],

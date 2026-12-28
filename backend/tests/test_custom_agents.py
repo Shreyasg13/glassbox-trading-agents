@@ -41,3 +41,25 @@ def test_http_round_trip(monkeypatch, tmp_path):
     assert client.put("/api/me/custom-agents", json=body).status_code == 200
     assert client.get("/api/me/custom-agents").json() == body
     assert client.put("/api/me/custom-agents", json={"agents": body["agents"] * 4}).status_code == 422
+
+
+def test_a_users_job_socket_needs_that_users_token(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from starlette.websockets import WebSocketDisconnect
+
+    from app.auth import TokenPayload, create_access_token
+    from app.routers import jobs_ws
+
+    monkeypatch.setattr(db, "get_job", lambda _id: {"job_id": "j", "status": "done", "owner": "alice", "result": "secret"})
+    app = FastAPI()
+    app.include_router(jobs_ws.router)
+    client = TestClient(app)
+    for bad in ("junk", create_access_token(TokenPayload(sub="bob", role="viewer"))):
+        with client.websocket_connect("/ws/jobs/j") as ws:
+            ws.send_text(bad)
+            with pytest.raises(WebSocketDisconnect):
+                ws.receive_text()
+    with client.websocket_connect("/ws/jobs/j") as ws:
+        ws.send_text(create_access_token(TokenPayload(sub="alice", role="viewer")))
+        assert "secret" in ws.receive_text()

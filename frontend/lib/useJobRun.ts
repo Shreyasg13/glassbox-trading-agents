@@ -105,6 +105,7 @@ export function useJobRun(token: string | null, jobStatusBasePath: string = "/ap
 
         const ws = new WebSocket(jobWsUrl(job_id));
         wsRef.current = ws;
+        ws.onopen = () => { if (token) ws.send(token); }; // proves ownership of a user job
         ws.onmessage = (event) => {
           try {
             applyFrame(JSON.parse(event.data) as Frame);
