@@ -24,6 +24,31 @@ const FRIENDLY: Record<string, { name: string; what: string }> = {
   ctl_cash: { name: "Cash", what: "Do nothing. The floor." },
 };
 
+/** Three plain answers, from the live days only (after tax: the whole record, as if sold today). */
+function Verdicts({ strategies }: { strategies: TrackRecord["strategies"] }) {
+  const by = (id: string) => strategies.find((s) => s.id === id);
+  const us = by("ctl_committee"), random = by("ctl_placebo"), spy = by("ctl_spy");
+  if (us?.live_return == null || random?.live_return == null || spy?.live_return == null) return null;
+  const f = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+  const rows: [string, boolean, string][] = [
+    ["Does it beat random signals?", us.live_return > random.live_return, `Live, the committee is at ${f(us.live_return)}; scrambled signals are at ${f(random.live_return)}.`],
+    ["Does it beat the market?", us.live_return > spy.live_return, `Live, the committee is at ${f(us.live_return)}; the market (SPY) is at ${f(spy.live_return)}.`],
+  ];
+  if (us.after_tax_liquidated_return != null && spy.after_tax_liquidated_return != null)
+    rows.push(["Does it beat it after tax?", us.after_tax_liquidated_return > spy.after_tax_liquidated_return, `Sold today, backtest included, the committee keeps ${f(us.after_tax_liquidated_return)}; the market keeps ${f(spy.after_tax_liquidated_return)}.`]);
+  return (
+    <div className="grid gap-sp4 sm:grid-cols-3">
+      {rows.map(([q, yes, detail]) => (
+        <div key={q} className="border-t-2 border-border pt-sp3">
+          <h2 className="text-[15px] font-bold text-t1">{q}</h2>
+          <p className="mt-1 text-[14px] font-semibold text-t1">{yes ? "Yes, so far" : "Not so far"}</p>
+          <p className="mt-1 text-[12.5px] text-t3">{detail}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The system's own simulated track record, with the caveats attached to the numbers rather
  * than hidden below them: the backtest is in-sample, the live stretch is the only real evidence,
  * and tax changes the ranking. */
@@ -53,7 +78,7 @@ export default function TrackRecordPage() {
   return (
     <div className="flex flex-col gap-sp5">
       <header>
-        <h1 className="text-[22px] font-extrabold tracking-tight text-t1">Track record</h1>
+        <h1 className="text-[30px] leading-tight text-t1">{liveDays < 250 ? "Too early to tell if it works." : "Track record"}</h1>
         <p className="mt-1 max-w-[80ch] text-[12px] text-t3">
           How the system&rsquo;s rules would have performed as simulated portfolios. Nothing here is real money, and nothing here is advice.
         </p>
@@ -64,6 +89,8 @@ export default function TrackRecordPage() {
         should. Only the stretch after {t.live_from ?? "the live date"} is genuine out-of-sample trading — and that is just <b>{liveDays} trading day{liveDays === 1 ? "" : "s"}</b> so far,
         far too few to conclude anything. It will fill in as days pass.
       </div>
+
+      <Verdicts strategies={t.strategies} />
 
       <WrapperToggle value={wrapper} onChange={setWrapper} />
 
