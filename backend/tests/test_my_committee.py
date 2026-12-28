@@ -15,8 +15,8 @@ def test_only_chosen_members_count():
     assert my_committee.recount([run], {"Value Investor", "Global Macro", "Behavioral Coach"})["AAPL"]["2026-10-01"] == "HOLD"
 
 
-def test_engine_twin_joins_its_member_and_low_attendance_is_no_call():
+def test_quant_model_is_its_own_member_and_low_attendance_is_no_call():
     engine = {"agent": "Risk Manager (Engine)", "type": "deterministic", "ok": True, "lean": "BUY", "summary": "engine BUY (90%)"}
-    assert my_committee.recount([_run(engine, _a("Risk Manager", "HOLD", 30))], {"Risk Manager"})["AAPL"]["2026-10-01"] == "BUY"
+    assert my_committee.recount([_run(engine, _a("Risk Manager", "HOLD", 30))], {"Risk Manager", "Risk Manager (Engine)"})["AAPL"]["2026-10-01"] == "BUY"
     silent = _run(_a("Global Macro", "HOLD", ok=False), _a("Value Investor", "BUY", ok=False), _a("Behavioral Coach", "BUY"))
     assert my_committee.recount([silent], {"Global Macro", "Value Investor", "Behavioral Coach"}) == {}

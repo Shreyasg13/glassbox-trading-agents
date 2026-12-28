@@ -11,7 +11,6 @@ from typing import Any, Dict, List, Optional, Set
 
 from . import orchestration, paper
 
-ENGINE_SUFFIX = " (Engine)"
 _PCT = re.compile(r"\((\d+)%\)")
 
 
@@ -20,7 +19,7 @@ def recount(runs: List[Dict[str, Any]], members: Set[str]) -> Dict[str, Dict[str
     A day is skipped (no call) when fewer than half of the chosen members' answers came back."""
     out: Dict[str, Dict[str, str]] = {}
     for r in runs:
-        chosen = [a for a in r.get("agents", []) if str(a.get("agent", "")).removesuffix(ENGINE_SUFFIX) in members]
+        chosen = [a for a in r.get("agents", []) if a.get("agent") in members]
         answered = [a for a in chosen if a.get("ok") and a.get("lean") in ("BUY", "SELL", "HOLD")]
         if not answered or len(answered) * 2 < len(chosen):
             continue
