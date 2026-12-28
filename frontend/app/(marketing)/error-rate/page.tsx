@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
+import { McpHowTo } from "@/components/McpHowTo";
 
 type ErrorRate = {
   from: string | null;
@@ -92,6 +93,9 @@ export default function ErrorRatePage() {
           </table>
         </>
       )}
+      <div className="mt-sp10">
+        <McpHowTo />
+      </div>
     </section>
   );
 }

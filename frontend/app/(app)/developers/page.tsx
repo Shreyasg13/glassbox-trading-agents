@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
 import { ApiError, apiFetch, apiUrl } from "@/lib/api";
+import { McpHowTo } from "@/components/McpHowTo";
 
 type ApiKey = { id: string; name: string; created_at: string; last4: string };
 
@@ -87,6 +88,8 @@ curl -s ${base}/api/me/portfolio \\
           You can read /api/me/portfolio, stance, committee-record, custom-agents, agent-subscriptions, track-record, notifications and digest. <a className="font-semibold text-teal" href={apiUrl("/api/docs")} target="_blank" rel="noopener noreferrer">All endpoints and their shapes</a>.
         </p>
       </div>
+
+      <McpHowTo />
     </div>
   );
 }
