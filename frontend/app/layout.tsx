@@ -6,9 +6,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   // Absolute base for share-image URLs (og:image); the site and the API share one public origin.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000"),
   title: "Glass Box",
-  description: "Multi-agent trading system · glass UI",
+  description: "Seven AI analysts vote on 15 stocks and funds. Every call is public and the numbers are checked. Free research preview, not investment advice.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
