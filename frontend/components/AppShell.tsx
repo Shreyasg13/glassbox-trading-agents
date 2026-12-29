@@ -24,6 +24,7 @@ const adminLinks: NavItem[] = [
   { href: "/admin/traction", label: "Traction", icon: "↗" },
   { href: "/admin/studio", label: "Daily Studio", icon: "✎" },
   { href: "/admin/lab", label: "Science Lab", icon: "⚗" },
+  { href: "/admin/experiments", label: "Experiments", icon: "✓" },
   { href: "/admin/agents", label: "Agent Factory", icon: "⚗" },
   { href: "/admin/orchestrations", label: "Orchestrations", icon: "⟳" },
   { href: "/admin/paper", label: "Paper Trading", icon: "◔" },

@@ -13,6 +13,7 @@ from .routers import analytics as analytics_routes
 from .routers import flags as flags_routes
 from .routers import inbox as inbox_routes
 from .routers import public as public_routes
+from .routers import experiments as experiments_routes
 from .routers import studio as studio_routes
 from .routers import user_digest as user_digest_routes
 from .auth import require_role
@@ -131,6 +132,7 @@ app.include_router(reports.router)
 app.include_router(insights.router)
 app.include_router(tts.router)
 app.include_router(ledger.router)
+app.include_router(experiments_routes.router)
 
 
 @app.get("/health", tags=["meta"], dependencies=[Depends(require_role("public"))])

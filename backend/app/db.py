@@ -520,7 +520,7 @@ CHALLENGER_PREFIX = "chal:"  # so do outside challengers' daily calls (the arena
 def _committee_rows() -> List[Dict[str, Any]]:
     return [
         r for r in _list(committee_runs_table)
-        if r.get("id") != COMMITTEE_LOCK_ID and not str(r.get("id", "")).startswith((COMMITTEE_ASK_PREFIX, CHALLENGER_PREFIX))
+        if r.get("id") != COMMITTEE_LOCK_ID and not str(r.get("id", "")).startswith((COMMITTEE_ASK_PREFIX, CHALLENGER_PREFIX, "exp:"))
     ]
 
 
@@ -535,6 +535,11 @@ def save_challenger_decision(source: str, d: str, symbol: str, action: str, meta
 def list_challenger_decisions(source: Optional[str] = None) -> List[Dict[str, Any]]:
     rows = [r for r in _list(committee_runs_table) if str(r.get("id", "")).startswith(CHALLENGER_PREFIX)]
     return [r for r in rows if source is None or r.get("source") == source]
+
+
+def list_experiment_docs() -> List[Dict[str, Any]]:
+    """The experiment register shares this table too (app/experiments.py)."""
+    return [r for r in _list(committee_runs_table) if str(r.get("id", "")).startswith("exp:")]
 
 
 def save_committee_ask(doc: Dict[str, Any]) -> Dict[str, Any]:
