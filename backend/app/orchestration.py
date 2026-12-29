@@ -144,10 +144,14 @@ def _reduce_committee_vote(results: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     votes: Dict[str, float] = {"BUY": 0.0, "SELL": 0.0, "HOLD": 0.0}
     tally: List[Dict[str, Any]] = []
+    signals_seen: List[Dict[str, Any]] = []
     for r in results:
         if r.get("degraded"):
             continue
         if "signal" in r:
+            if r["signal"] in signals_seen:  # the engine agents all read one signal: it gets one vote
+                continue
+            signals_seen.append(r["signal"])
             lean = r["signal"]["signal"]
             weight = r["signal"].get("confidence", 50) / 100
         elif "view" in r:  # a structured analyst answer (committee_graph): its own lean and self-reported confidence

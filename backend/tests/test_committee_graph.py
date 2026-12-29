@@ -138,8 +138,8 @@ async def test_structured_answers_carry_their_own_confidence_into_the_vote(world
         world.replies[n] = {"decision": "BUY", "confidence": 80, "risk_level": "LOW", "rationale": "Trend and momentum line up."}
     out = await run(world)
     cd = out["committee_decision"]
-    # 5 confident BUYs (5 x 0.8) against 3 engine HOLDs (3 x 0.5) and 2 default analysts (2 x 0.6)
-    assert cd["votes"]["BUY"] == pytest.approx(4.0) and cd["votes"]["HOLD"] == pytest.approx(1.5 + 1.2)
+    # 5 confident BUYs (5 x 0.8) against one engine HOLD (the 3 agents share a signal: 0.5) and 2 default analysts (2 x 0.6)
+    assert cd["votes"]["BUY"] == pytest.approx(4.0) and cd["votes"]["HOLD"] == pytest.approx(0.5 + 1.2)
     assert cd["decision"] == "BUY"
 
 
@@ -168,7 +168,7 @@ async def test_a_failing_or_slow_analyst_is_degraded_and_the_rest_still_vote(wor
     out = await run(world)
     bad = next(a for a in out["agents"] if a["agent"] == "Analyst2")
     assert bad["degraded"] and "error" in bad
-    assert len(out["committee_decision"]["tally"]) == 9
+    assert len(out["committee_decision"]["tally"]) == 7  # one engine vote + 6 analysts
 
 
 async def test_the_run_budget_degrades_late_starters_but_keeps_finished_results(world, monkeypatch):

@@ -97,6 +97,10 @@ def _leave_one_out(run: Dict[str, Any]) -> Dict[str, str]:
     """agent -> the decision the vote would have reached without it, for the agents whose absence
     changes the call. Empty if the stored votes can't be reproduced (an older run format)."""
     ok = [(a, _vote_weight(a, run)) for a in run.get("agents", []) if a.get("ok") and a.get("lean") in ("BUY", "SELL", "HOLD")]
+    stored = run.get("votes")
+    if stored and sum(w for _, w in ok) - sum(stored.values()) > 0.05:  # run made after the engine got one vote
+        first = next((a for a, _ in ok if a.get("type") == "deterministic"), None)
+        ok = [(a, w) for a, w in ok if a.get("type") != "deterministic" or a is first]
     votes = {"BUY": 0.0, "SELL": 0.0, "HOLD": 0.0}
     for a, w in ok:
         votes[a["lean"]] += w

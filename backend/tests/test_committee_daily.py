@@ -94,6 +94,16 @@ def test_the_reducer_still_uses_engine_signals_with_their_confidence():
     assert r["decision"] == "BUY" and r["votes"] == {"BUY": 0.8, "SELL": 0.5, "HOLD": 0.0}
 
 
+def test_copies_of_one_engine_signal_get_one_vote():
+    engine = {"signal": "BUY", "confidence": 60}
+    r = orchestration._reduce_committee_vote(
+        [{"agent": f"e{i}", "signal": dict(engine)} for i in range(3)]
+        + [{"agent": f"a{i}", "output": "Decision: SELL"} for i in range(2)]
+    )
+    assert r["decision"] == "SELL" and r["votes"] == {"BUY": 0.6, "SELL": 1.0, "HOLD": 0.0}
+    assert [t["agent"] for t in r["tally"]] == ["e0", "a0", "a1"]
+
+
 # ------------------------------------------------------------ symbol extraction --
 
 
