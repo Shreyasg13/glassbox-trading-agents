@@ -165,11 +165,6 @@ export default class Landing extends Component {
 </header>
 <section className={"hero"}>
 <div style={{display: "flex", flexDirection: "column", gap: "26px", alignItems: "flex-start"}}>
-<a className={"note"} href={BASE + "/blog"}>{"December 24: hold on all 15 "}<svg width={"16"} height={"16"} viewBox={"0 0 20 20"} fill={"none"} stroke={"currentColor"} strokeWidth={"2.2"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"}>
-<path d={"M7.5 4.5 13 10l-5.5 5.5"}>
-</path>
-</svg>
-</a>
 <h1 aria-label={"See inside every stock score."}>
 <span aria-hidden={"true"}>{line.map((w, i_w) => (<Fragment key={i_w}>
 <span className={"w"} style={{display: w.disp}}>{w.c.map((c, i_c) => (<Fragment key={i_c}>
