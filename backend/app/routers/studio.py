@@ -3,6 +3,8 @@ weekly recap review. Admin-only. Nothing here posts to any social network: the o
 draft and posts it by hand. A recap reaches the public blog only when published here."""
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -31,6 +33,15 @@ class EditorialRequest(BaseModel):
 
 class StatusRequest(BaseModel):
     status: Literal["published", "rejected", "pending"]
+
+
+@router.get("/lab")
+def lab() -> dict[str, str]:
+    """The science-lab page, built offline. The file stays outside the repo; LAB_HTML_PATH points at it."""
+    path = os.environ.get("LAB_HTML_PATH")
+    if not path or not Path(path).is_file():
+        raise HTTPException(404, "no lab page on this server (set LAB_HTML_PATH)")
+    return {"html": Path(path).read_text(encoding="utf-8")}
 
 
 @router.get("/drafts")

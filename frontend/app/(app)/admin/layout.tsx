@@ -17,6 +17,7 @@ const tabs = [
   { href: "/admin/paper", label: "Paper Trading" },
   { href: "/admin/reports", label: "Reports" },
   { href: "/admin/studio", label: "Studio" },
+  { href: "/admin/lab", label: "Lab" },
   { href: "/admin/observability", label: "Observability" },
 ];
 
