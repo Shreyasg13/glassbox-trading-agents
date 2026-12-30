@@ -40,6 +40,12 @@ All of these are optional.
 | **Qwen** (Alibaba DashScope, international) | new-account free quota | `DASHSCOPE_API_KEY` | https://www.alibabacloud.com/help/en/model-studio/get-api-key |
 | **DeepSeek** | paid, very cheap (no free tier) | `DEEPSEEK_API_KEY` | https://platform.deepseek.com/api_keys |
 | **xAI Grok** | paid | `XAI_API_KEY` | https://console.x.ai |
+| **Mistral** | freemium | `MISTRAL_API_KEY` | https://console.mistral.ai/api-keys |
+| **SambaNova** | freemium | `SAMBANOVA_API_KEY` | https://cloud.sambanova.ai/apis |
+| **NVIDIA NIM** | freemium | `NVIDIA_API_KEY` | https://build.nvidia.com |
+| **Hugging Face** | freemium | `HUGGINGFACE_API_KEY` | https://huggingface.co/settings/tokens |
+| **OpenAI** | paid | `OPENAI_API_KEY` | https://platform.openai.com/api-keys |
+| **Thinking Machines (Tinker)** | paid | `TINKER_API_KEY` | https://tinker.thinkingmachines.ai/keys |
 | **Your own gateway** — OmniRoute, LiteLLM proxy, vLLM, anything OpenAI-compatible | whatever it costs | `LLM_GATEWAY_BASE_URL` (+ optional `LLM_GATEWAY_API_KEY`, `LLM_GATEWAY_MODELS`) | — |
 | **Ollama** (local container) | free | `OLLAMA_BASE_URL` | see below |
 
