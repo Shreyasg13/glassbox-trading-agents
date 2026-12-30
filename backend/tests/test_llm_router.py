@@ -598,10 +598,10 @@ async def _nothing_configured(name):
 
 
 def test_added_providers_are_off_without_a_key_and_paid_openai_is_not_in_failover(monkeypatch):
-    for name in ("mistral", "sambanova", "nvidia", "huggingface", "openai"):
+    for name in ("mistral", "sambanova", "nvidia", "huggingface", "openai", "tinker"):
         for env in SPECS[name].key_env:
             monkeypatch.delenv(env, raising=False)
         assert not OpenAICompatProvider(SPECS[name]).is_configured
     monkeypatch.delenv("LLM_FAILOVER", raising=False)
     order = llm_router.failover_order()
-    assert "openai" not in order and {"mistral", "sambanova", "nvidia", "huggingface"} <= set(order)
+    assert not {"openai", "tinker"} & set(order) and {"mistral", "sambanova", "nvidia", "huggingface"} <= set(order)

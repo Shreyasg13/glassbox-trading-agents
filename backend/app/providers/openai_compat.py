@@ -92,6 +92,8 @@ SPECS: Dict[str, CompatSpec] = {
                    ("Qwen/Qwen3.8-27B", "openai/gpt-oss-20b"), "freemium", "https://huggingface.co/settings/tokens"),
         CompatSpec("openai", "OpenAI", "https://api.openai.com/v1", ("OPENAI_API_KEY",),
                    ("gpt-6.1-sol",), "paid", "https://platform.openai.com/api-keys"),
+        CompatSpec("tinker", "Thinking Machines (Tinker)", "https://serving.thinkingmachines.dev/prod/oai/api/v1", ("TINKER_API_KEY",),
+                   ("thinkingmachines/Inkling-2-Mini:peft:262144:serving",), "paid", "https://tinker.thinkingmachines.ai/keys"),
         CompatSpec("gateway", "Custom gateway (OmniRoute / LiteLLM / ...)", "", ("LLM_GATEWAY_API_KEY",),
                    (), "custom", key_required=False),
     )
