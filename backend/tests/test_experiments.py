@@ -43,5 +43,22 @@ def test_shadow_records_readable_replies_only_and_scores_agreement(monkeypatch):
     monkeypatch.setattr(llm_router, "complete_routed", fake)
     out = asyncio.run(experiments.run_shadow(now=BEFORE_OPEN))
     assert out["recorded"] == 1 and out["skipped"] == [("AAPL", "unreadable reply")]
-    card = next(c for c in experiments.scorecard(None) if c["source"] == "shadow-groq")
+    card = next(c for c in experiments.scorecard(None) if c["source"] == "shadow-groq-llama-x")
     assert card["calls"] == 1 and card["agreement"] == 0 and card["brier"] is None
+
+
+def test_answers_after_the_open_are_dropped_and_hand_imports_do_not_break_the_scorecard(monkeypatch):
+    monkeypatch.setenv("SHADOW_PROVIDER", "groq")
+    monkeypatch.setenv("SHADOW_MODEL", "late-model")
+    monkeypatch.setattr(db, "list_all_committee_runs", lambda: [{"date": "2026-09-21", "symbol": "NVDA", "decision": "HOLD", "context": "NVDA"}])
+    times = iter([BEFORE_OPEN, datetime(2026, 9, 22, 14, 0, tzinfo=timezone.utc)])
+    monkeypatch.setattr(experiments, "_now", lambda: next(times))
+
+    async def fake(provider, model, prompt, **kw):
+        return llm_router.RoutedResult(text='{"decision": "BUY", "p_beat_spy": 60}', provider=provider, model=model)
+
+    monkeypatch.setattr(llm_router, "complete_routed", fake)
+    out = asyncio.run(experiments.run_shadow())
+    assert out["recorded"] == 0 and out["skipped"] == [("NVDA", "answered after the next open")]
+    db.save_challenger_decision("shadow-manual", "2026-09-21", "NVDA", "BUY")
+    assert all(c["source"] != "shadow-manual" for c in experiments.scorecard(None))

@@ -8,11 +8,13 @@ call, and gives its own call and P(beat SPY). It has no vote. Calls go to the ar
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
 import re
 import uuid
+from bisect import bisect_right
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -40,6 +42,7 @@ def list_experiments() -> List[Dict[str, Any]]:
     return sorted(db.list_experiment_docs(), key=lambda e: e["created_at"], reverse=True)
 
 
+# shortcut: read-then-write, so two admins at the same instant can lose one note; lock it if more than one admin exists
 def set_status(exp_id: str, status: str, note: str, actor: str) -> Optional[Dict[str, Any]]:
     doc = next((e for e in db.list_experiment_docs() if e["id"] == exp_id), None)
     if doc is None:
@@ -83,6 +86,14 @@ def _parse(text: str) -> Optional[Dict[str, Any]]:
     return {"decision": decision, "p_beat_spy": p, "case_against": str(v.get("case_against", ""))[:600]}
 
 
+def _source(provider: str, model: str) -> str:
+    """One scorecard per model, within arena's 32-character name rule."""
+    slug = re.sub(r"[^a-z0-9_-]+", "-", f"{provider}-{model}".lower())
+    if len(slug) > 25:
+        slug = f"{slug[:18]}-{hashlib.sha1(slug.encode()).hexdigest()[:6]}"
+    return SHADOW + slug
+
+
 async def run_shadow(now: Optional[datetime] = None) -> Dict[str, Any]:
     """Challenge the latest committee day. SHADOW_PROVIDER / SHADOW_MODEL name the outside model."""
     provider, model = os.environ.get("SHADOW_PROVIDER", "").strip().lower(), os.environ.get("SHADOW_MODEL", "").strip()
@@ -94,9 +105,10 @@ async def run_shadow(now: Optional[datetime] = None) -> Dict[str, Any]:
     if not runs:
         return {"date": None, "recorded": 0, "skipped": []}
     d = max(r["date"] for r in runs)
-    if (now or _now()) >= _deadline(d):
+    clock = (lambda: now) if now else _now
+    if clock() >= _deadline(d):
         raise ValueError(f"too late for {d}: the next session has opened, so a call now would not be forward-only")
-    source = f"{SHADOW}{provider}"
+    source = _source(provider, model)
     done = {r["symbol"] for r in db.list_challenger_decisions(source) if r["date"] == d}
     calls, skipped = [], []
     for run in (r for r in runs if r["date"] == d and r["symbol"] not in done and r.get("context") and r.get("decision")):
@@ -105,11 +117,17 @@ async def run_shadow(now: Optional[datetime] = None) -> Dict[str, Any]:
         except Exception as exc:  # noqa: BLE001 -- one symbol failing must not lose the rest
             skipped.append((run["symbol"], exc.__class__.__name__))
             continue
+        if clock() >= _deadline(d):  # a long batch can run past the open
+            skipped.append((run["symbol"], "answered after the next open"))
+            continue
         v = _parse(res.text)
         if v is None:
             skipped.append((run["symbol"], "unreadable reply"))
             continue
         calls.append({"symbol": run["symbol"], **v, "committee": run["decision"], "model": res.model, "made_at": _now().isoformat()})
+    # first answer wins if another run saved meanwhile (shortcut: not atomic, fine for a manual button)
+    saved = {r["symbol"] for r in db.list_challenger_decisions(source) if r["date"] == d}
+    calls = [c for c in calls if c["symbol"] not in saved]
     out = arena.record(source, d, calls) if calls else {"recorded": 0, "skipped": []}
     log.info("shadow challenger %s %s: recorded %s, skipped %s", source, d, out["recorded"], skipped)
     return {"date": d, "recorded": out["recorded"], "skipped": skipped + out["skipped"]}
@@ -119,7 +137,7 @@ def scorecard(book: Optional[Any]) -> List[Dict[str, Any]]:
     """Per challenger: agreement with the committee, and Brier of its P(beat SPY) against the base rate known then."""
     by: Dict[str, List[Dict[str, Any]]] = {}
     for r in db.list_challenger_decisions():
-        if r["source"].startswith(SHADOW):
+        if r["source"].startswith(SHADOW) and {"committee", "p_beat_spy"} <= set(r.get("meta") or {}):  # skip hand imports
             by.setdefault(r["source"], []).append(r)
     out = []
     for source, rows in sorted(by.items()):
@@ -129,16 +147,18 @@ def scorecard(book: Optional[Any]) -> List[Dict[str, Any]]:
                 continue
             ret, spy = (committee_daily._agent_fwd_return(book, s, r["date"], 5) for s in (r["symbol"], "SPY"))
             if ret is not None and spy is not None:
-                done.append((r["date"], r["meta"]["p_beat_spy"] / 100, int(ret > spy)))
+                dates = book._sorted_dates["SPY"]
+                exit_date = dates[bisect_right(dates, r["date"]) + 5]  # entry next session, held 5
+                done.append((r["date"], r["meta"]["p_beat_spy"] / 100, int(ret > spy), exit_date))
         base = []
-        for d, _, _ in done:  # only outcomes at least 9 calendar days old were known on day d
-            past = [y for d2, _, y in done if (date.fromisoformat(d) - date.fromisoformat(d2)).days >= 9]
+        for d, *_ in done:  # only outcomes that had closed by day d were known then
+            past = [y for _, _, y, closed in done if closed <= d]
             base.append((sum(past) + 5) / (len(past) + 10))
         n = len(done)
         out.append({
             "source": source, "calls": len(rows), "scored": n,
             "agreement": sum(r["action"] == r["meta"]["committee"] for r in rows) / len(rows),
-            "brier": sum((p - y) ** 2 for _, p, y in done) / n if n else None,
-            "base_brier": sum((b - y) ** 2 for b, (_, _, y) in zip(base, done)) / n if n else None,
+            "brier": sum((p - y) ** 2 for _, p, y, _ in done) / n if n else None,
+            "base_brier": sum((b - y) ** 2 for b, (_, _, y, _) in zip(base, done)) / n if n else None,
         })
     return out
