@@ -458,7 +458,6 @@ export default class Landing extends Component {
 <section className={"sec"}>
 <div className={"split"} style={{gap: "56px"}}>
 <div style={{display: "flex", flexDirection: "column", gap: "22px", alignItems: "flex-start"}}>
-<h2 >{"On December 24, the committee said wait on all 15 stocks."}</h2>
 <a className={"btn quiet"} href={BASE + "/blog"}>{"Open the Casebook"}</a>
 </div>
 <div style={{display: "flex", flexDirection: "column", gap: "22px"}}>
