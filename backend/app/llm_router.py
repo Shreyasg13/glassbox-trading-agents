@@ -47,7 +47,7 @@ from .providers.openai_compat import SPECS
 log = logging.getLogger("glassbox.router")
 
 # Free first, then cheap-paid (only if you set their keys), then local.
-DEFAULT_ORDER = "gemini,gateway,openrouter,groq,cerebras,github,qwen,deepseek,xai,ollama"
+DEFAULT_ORDER = "gemini,gateway,openrouter,groq,cerebras,github,qwen,deepseek,xai,mistral,sambanova,nvidia,huggingface,ollama"
 
 # Failover model lists for providers that are not OpenAI-compatible.
 _FAILOVER_MODELS = {
