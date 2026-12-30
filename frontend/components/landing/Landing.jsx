@@ -152,6 +152,7 @@ export default class Landing extends Component {
 <a href={"#technology"}>{"Technology"}</a>
 <a href={"#developers"}>{"Developers"}</a>
 <a href={BASE + "/blog"}>{"Casebook"}</a>
+<a href={BASE + "/api-docs"}>{"API"}</a>
 </nav>
 <button className={"icon-btn"} onClick={toggleTheme} aria-label={"Switch between light and dark"}>
 <svg width={"20"} height={"20"} viewBox={"0 0 20 20"} fill={"none"} stroke={"currentColor"} strokeWidth={"1.8"} aria-hidden={"true"}>
@@ -775,6 +776,7 @@ export default class Landing extends Component {
 {"Privacy"}
 </a>
 <a href={BASE + "/error-rate"} style={{padding: "10px 0"}}>{"Error rate"}</a>
+<a href={"https://github.com/Shreyasg13/glassbox-trading-agents"} target={"_blank"} rel={"noopener"} style={{padding: "10px 0"}}>{"GitHub"}</a>
 <a href={"https://shreyashgondane.com/"} style={{padding: "10px 0"}}>{"Contact"}</a>
 </nav>
 <p className={"small muted"} style={{maxWidth: "62em"}}>{"Lens readings are samples out of 100, and the replies are written examples of each style, not advice. Portraits are ancient marbles from The Metropolitan Museum of Art (public domain), not the investors named. No investor or firm named here is affiliated with GlassBox or endorses it."}</p>
