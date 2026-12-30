@@ -1,5 +1,7 @@
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from threading import Barrier, local
 
 import pytest
 
@@ -16,6 +18,60 @@ def test_register_keeps_the_rule_and_the_history_and_stays_out_of_committee_runs
     assert all(not r["id"].startswith("exp:") for r in db.list_all_committee_runs())
     with pytest.raises(ValueError):
         experiments.set_status(e["id"], "deleted", "x", "admin")
+
+
+def test_concurrent_status_changes_keep_both_notes(monkeypatch, real_db):
+    exp = experiments.register("test", "h", "m", "rule", "admin")
+    barrier = Barrier(2, timeout=5)
+    now = experiments._now
+    first_reads = iter((True, True))
+
+    def change(status):
+        return experiments.set_status(exp["id"], status, status, "admin")
+
+    def simultaneous_first_read():
+        if next(first_reads, False):
+            barrier.wait()
+        return now()
+
+    monkeypatch.setattr(experiments, "_now", simultaneous_first_read)
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(change, ["running", "cut"]))
+    doc, = experiments.list_experiments()
+    first, second = doc["history"]
+    assert {first["note"], second["note"]} == {"running", "cut"}
+    assert first["from"] == "registered"
+    assert first["to"] == second["from"]
+    assert second["to"] == doc["status"]
+
+
+def test_concurrent_shadow_runs_record_only_the_winner(monkeypatch, real_db):
+    monkeypatch.setenv("SHADOW_PROVIDER", "groq")
+    monkeypatch.setenv("SHADOW_MODEL", "race")
+    db.save_committee_run({"id": "run", "date": "2026-09-21", "symbol": "NVDA", "decision": "HOLD", "context": "NVDA"})
+    barrier = Barrier(2, timeout=5)
+    record = experiments.arena.record
+    worker = local()
+
+    def simultaneous_record(*args, **kwargs):
+        barrier.wait()
+        return record(*args, **kwargs)
+
+    async def fake(provider, model, prompt, **kw):
+        text = '{"decision": "%s", "p_beat_spy": 60}' % worker.action
+        return llm_router.RoutedResult(text=text, provider=provider, model=model)
+
+    def run(action):
+        worker.action = action
+        return asyncio.run(experiments.run_shadow(now=BEFORE_OPEN))["recorded"]
+
+    monkeypatch.setattr(experiments.arena, "record", simultaneous_record)
+    monkeypatch.setattr(llm_router, "complete_routed", fake)
+    with ThreadPoolExecutor(2) as pool:
+        counts = list(pool.map(run, ["BUY", "SELL"]))
+    assert sorted(counts) == [0, 1]
+    saved, = db.list_challenger_decisions("shadow-groq-race")
+    assert saved["action"] == ("BUY" if counts[0] else "SELL")
 
 
 def test_shadow_refuses_the_committee_family_and_late_calls(monkeypatch):

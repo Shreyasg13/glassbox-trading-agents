@@ -36,7 +36,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from sqlalchemy import Column, Float, Index, Integer, String, Boolean, create_engine, MetaData, Table, select, delete, update, insert, func
 from sqlalchemy.engine import make_url
@@ -524,17 +524,39 @@ def _committee_rows() -> List[Dict[str, Any]]:
     ]
 
 
-def save_challenger_decision(source: str, d: str, symbol: str, action: str, meta: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """One row per (challenger, date, symbol); recording again for the same key replaces it."""
+def save_challenger_decision(source: str, d: str, symbol: str, action: str, meta: Optional[Dict[str, Any]] = None, *, first_only: bool = False) -> Optional[Dict[str, Any]]:
+    """Replace by default. With first_only, return None if the key already exists."""
     doc = {"id": f"{CHALLENGER_PREFIX}{source}:{d}:{symbol}", "source": source, "date": d, "symbol": symbol, "action": action, "meta": meta or {}, "created_at": datetime.now(timezone.utc).isoformat()}
-    if _update(committee_runs_table, doc["id"], doc) is None:
-        return _create(committee_runs_table, doc)
-    return doc
+    if first_only:
+        table = committee_runs_table
+        stmt = _upsert_stmt(table, [{"id": doc["id"], "config": json.dumps(doc)}])
+        with engine.begin() as conn:
+            result = conn.execute(stmt.on_conflict_do_nothing(index_elements=[table.c.id]))
+            return doc if result.rowcount else None
+    return save_committee_run(doc)
 
 
 def list_challenger_decisions(source: Optional[str] = None) -> List[Dict[str, Any]]:
     rows = [r for r in _list(committee_runs_table) if str(r.get("id", "")).startswith(CHALLENGER_PREFIX)]
     return [r for r in rows if source is None or r.get("source") == source]
+
+
+def update_experiment(exp_id: str, change: Callable[[Dict[str, Any]], None]) -> Optional[Dict[str, Any]]:
+    """Retry the change against fresh history if another writer wins the update."""
+    if not exp_id.startswith("exp:"):
+        return None
+    table = committee_runs_table
+    while True:
+        with engine.connect() as conn:
+            raw = conn.scalar(select(table.c.config).where(table.c.id == exp_id))
+        if raw is None:
+            return None
+        doc = json.loads(raw)
+        change(doc)
+        stmt = update(table).where(table.c.id == exp_id, table.c.config == raw)
+        with engine.begin() as conn:
+            if conn.execute(stmt.values(config=json.dumps(doc))).rowcount == 1:
+                return doc
 
 
 def list_experiment_docs() -> List[Dict[str, Any]]:

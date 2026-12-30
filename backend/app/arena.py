@@ -64,7 +64,7 @@ def _pairs(decisions: Decisions) -> List[Tuple[str, Any, Dict[str, Any]]]:
     return out
 
 
-def record(source: str, d: str, decisions: Decisions, *, today: Optional[date] = None) -> Dict[str, Any]:
+def record(source: str, d: str, decisions: Decisions, *, today: Optional[date] = None, first_only: bool = False) -> Dict[str, Any]:
     """Store a challenger's calls for one date. Returns {"recorded": n, "skipped": [(symbol, why)]}."""
     if not SOURCE_RE.match(source or ""):
         raise ValueError("source must be 2-32 characters: lowercase letters, digits, '-' or '_' (e.g. 'tradingagents')")
@@ -84,7 +84,11 @@ def record(source: str, d: str, decisions: Decisions, *, today: Optional[date] =
         elif action is None:
             skipped.append((sym, f"unreadable call {raw!r}"))
         else:
-            db.save_challenger_decision(source, d, sym, action, meta)
+            if first_only:
+                if db.save_challenger_decision(source, d, sym, action, meta, first_only=True) is None:
+                    continue
+            else:
+                db.save_challenger_decision(source, d, sym, action, meta)
             recorded += 1
     return {"source": source, "date": d, "recorded": recorded, "skipped": skipped}
 

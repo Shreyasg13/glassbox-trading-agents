@@ -42,16 +42,16 @@ def list_experiments() -> List[Dict[str, Any]]:
     return sorted(db.list_experiment_docs(), key=lambda e: e["created_at"], reverse=True)
 
 
-# shortcut: read-then-write, so two admins at the same instant can lose one note; lock it if more than one admin exists
 def set_status(exp_id: str, status: str, note: str, actor: str) -> Optional[Dict[str, Any]]:
-    doc = next((e for e in db.list_experiment_docs() if e["id"] == exp_id), None)
+    def change(doc):
+        if status not in STATUSES:
+            raise ValueError(f"status must be one of {', '.join(STATUSES)}")
+        doc["history"].append({"from": doc["status"], "to": status, "note": note, "at": _now().isoformat(), "by": actor})
+        doc["status"] = status
+
+    doc = db.update_experiment(exp_id, change)
     if doc is None:
         return None
-    if status not in STATUSES:
-        raise ValueError(f"status must be one of {', '.join(STATUSES)}")
-    doc["history"].append({"from": doc["status"], "to": status, "note": note, "at": _now().isoformat(), "by": actor})
-    doc["status"] = status
-    db.save_committee_run(doc)
     db.log_audit(actor, "experiment.status", "experiment", exp_id, {"status": status})
     return doc
 
@@ -125,10 +125,7 @@ async def run_shadow(now: Optional[datetime] = None) -> Dict[str, Any]:
             skipped.append((run["symbol"], "unreadable reply"))
             continue
         calls.append({"symbol": run["symbol"], **v, "committee": run["decision"], "model": res.model, "made_at": _now().isoformat()})
-    # first answer wins if another run saved meanwhile (shortcut: not atomic, fine for a manual button)
-    saved = {r["symbol"] for r in db.list_challenger_decisions(source) if r["date"] == d}
-    calls = [c for c in calls if c["symbol"] not in saved]
-    out = arena.record(source, d, calls) if calls else {"recorded": 0, "skipped": []}
+    out = arena.record(source, d, calls, first_only=True) if calls else {"recorded": 0, "skipped": []}
     log.info("shadow challenger %s %s: recorded %s, skipped %s", source, d, out["recorded"], skipped)
     return {"date": d, "recorded": out["recorded"], "skipped": skipped + out["skipped"]}
 
