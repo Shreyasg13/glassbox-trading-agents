@@ -150,6 +150,7 @@ export default class Landing extends Component {
 <a href={"#product"}>{"Product"}</a>
 <a href={"#how"}>{"How it works"}</a>
 <a href={"#technology"}>{"Technology"}</a>
+<a href={"#developers"}>{"Developers"}</a>
 <a href={BASE + "/blog"}>{"Casebook"}</a>
 </nav>
 <button className={"icon-btn"} onClick={toggleTheme} aria-label={"Switch between light and dark"}>
@@ -677,6 +678,29 @@ export default class Landing extends Component {
 </div>
 </div>
 <p className={"small muted"} style={{marginTop: "18px"}}>{"Independent use of their public services and open-source software. No partnership or endorsement is implied. Names and logos belong to their owners."}</p>
+</section>
+<section className={"sec"} id={"developers"} style={{paddingTop: "56px"}}>
+<div style={{display: "flex", flexDirection: "column", gap: "12px", maxWidth: "44em"}}>
+<h2 >{"For developers"}</h2>
+<p >{"Use GlassBox from your own code or AI assistant."}</p>
+</div>
+<div className={"twall"} style={{marginTop: "32px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))"}}>
+<div className={"tw"} style={{flexDirection: "column", alignItems: "flex-start", gap: "8px"}}>
+<h3 style={{fontSize: "18px"}}>{"1. Create a key"}</h3>
+<p>{"Sign up with your email, then make a key on the Developers page. It reads only your own data."}</p>
+<a className={"btn quiet"} href={BASE + "/signup"}>{"Create account"}</a>
+</div>
+<div className={"tw"} style={{flexDirection: "column", alignItems: "flex-start", gap: "8px"}}>
+<h3 style={{fontSize: "18px"}}>{"2. REST API"}</h3>
+<p>{"Swap the key for a 15-minute read-only token. Your keys and the full reference are on the Developers page."}</p>
+<a className={"btn quiet"} href={BASE + "/developers"}>{"Open Developers (sign in)"}</a>
+</div>
+<div className={"tw"} style={{flexDirection: "column", alignItems: "flex-start", gap: "8px"}}>
+<h3 style={{fontSize: "18px"}}>{"3. MCP server"}</h3>
+<p>{"Read the casebook and error rate from your AI assistant. Read-only, no key needed."}</p>
+<a className={"btn quiet"} href={BASE + "/glassbox_mcp.py"}>{"Get the MCP file"}</a>
+</div>
+</div>
 </section>
 <section className={"sec"} id={"creator"}>
 <div className={"who"}>

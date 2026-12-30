@@ -208,3 +208,13 @@ def test_only_admins_can_read_the_summary(real_db):
     ok = make_client(real_db, admin=True).get("/api/admin/analytics/summary?days=7")
     assert ok.status_code == 200 and len(ok.json()["series"]) == 7
     assert make_client(real_db, admin=True).get("/api/admin/analytics/summary?days=0").status_code == 422
+
+
+def test_admin_user_list_shows_accounts_without_secrets(real_db):
+    real_db.create_user({"username": "Ann", "username_lower": "ann", "password_hash": "SECRET", "role": "viewer", "created_at": "2026-09-01T00:00:00+00:00"})
+    real_db.log_audit("Ann", "auth.login_success", "auth", None, {})
+    assert make_client(real_db).get("/api/admin/analytics/users").status_code in (401, 403)
+    res = make_client(real_db, admin=True).get("/api/admin/analytics/users")
+    (u,) = res.json()["users"]
+    assert u["username"] == "Ann" and u["last_login"] and "SECRET" not in res.text
+    assert u["email"] is None and u["last_action"] == "auth.login_success" and u["last_active"] >= u["last_login"]

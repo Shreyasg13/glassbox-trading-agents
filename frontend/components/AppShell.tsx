@@ -48,6 +48,7 @@ const moreLinks = userLinks.slice(5);
 const adminLinks: NavItem[] = [
   { href: "/admin/strategy", label: "Strategy", icon: "✧" },
   { href: "/admin/traction", label: "Traction", icon: "↗" },
+  { href: "/admin/users", label: "Users", icon: "☺" },
   { href: "/admin/studio", label: "Daily Studio", icon: "✎" },
   { href: "/admin/agents", label: "Agent Factory", icon: "⚗" },
   { href: "/admin/orchestrations", label: "Orchestrations", icon: "⟳" },

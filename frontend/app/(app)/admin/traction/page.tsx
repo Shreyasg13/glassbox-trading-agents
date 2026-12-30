@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { UserList } from "@/components/admin/UserList";
 
 type Summary = {
   days: number;
@@ -220,6 +221,7 @@ export default function TractionPage() {
         </>
       )}
       {!s && <GithubPanel />}
+      {token && <UserList token={token} />}
     </div>
   );
 }

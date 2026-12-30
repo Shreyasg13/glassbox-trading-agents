@@ -48,3 +48,9 @@ def test_wrong_key_and_limit(client):
     for i in range(3):
         assert client.post("/api/me/api-keys", json={"name": str(i)}, headers=session).status_code == 201
     assert client.post("/api/me/api-keys", json={"name": "4"}, headers=session).status_code == 400
+
+
+def test_signup_with_an_email_address_can_create_a_key(client):
+    session = _signup(client, "new.person@example.com")
+    made = client.post("/api/me/api-keys", json={"name": "k"}, headers=session)
+    assert made.status_code == 201 and made.json()["api_key"].startswith("gbk_")

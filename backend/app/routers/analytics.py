@@ -49,3 +49,9 @@ async def hit(body: Hit, request: Request) -> Response:
 @admin_router.get("/summary")
 async def summary(days: int = Query(30, ge=1, le=180)) -> Dict[str, Any]:
     return await run_in_threadpool(lambda: analytics.summary(days, db.list_users()))
+
+
+@admin_router.get("/users")
+async def users() -> Dict[str, Any]:
+    # shortcut: reads the whole audit log; add a last_login column if it grows past ~100k rows
+    return await run_in_threadpool(lambda: analytics.user_list(db.list_users(), db.list_audit_log(limit=10**9)[0]))

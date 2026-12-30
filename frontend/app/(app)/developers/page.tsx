@@ -1,5 +1,6 @@
 "use client";
 
+import { ApiReference } from "@/components/developers/ApiReference";
 import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -85,9 +86,11 @@ curl -s -X POST ${base}/auth/token \\
 curl -s ${base}/api/me/portfolio \\
   -H "Authorization: Bearer <access_token>"`}</pre>
         <p className="mt-sp3 text-[13px] text-t3">
-          You can read /api/me/portfolio, stance, committee-record, custom-agents, agent-subscriptions, track-record, notifications and digest. <a className="font-semibold text-teal" href={apiUrl("/api/docs")} target="_blank" rel="noopener noreferrer">All endpoints and their shapes</a>.
+          You can read /api/me/portfolio, stance, committee-record, custom-agents, agent-subscriptions, track-record, notifications and digest.
         </p>
       </div>
+
+      <ApiReference />
 
       <McpHowTo />
     </div>
