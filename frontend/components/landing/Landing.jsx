@@ -609,7 +609,7 @@ export default class Landing extends Component {
 <section className={"sec"} id={"technology"} style={{paddingTop: "56px"}}>
 <div style={{display: "flex", flexDirection: "column", gap: "12px", maxWidth: "44em"}}>
 <h2 >{"The technology behind GlassBox"}</h2>
-<p >{"The AI, voice, hosting and database services GlassBox runs on."}</p>
+<p >{"The AI, voice, hosting and database services GlassBox runs on or can connect to."}</p>
 </div>
 <div style={{marginTop: "32px"}}>
 <div className={"tgroup"}>
@@ -677,6 +677,7 @@ export default class Landing extends Component {
 </div>
 </div>
 </div>
+<p className={"small muted"} style={{marginTop: "18px"}}>{"Model providers GlassBox supports: Google Gemini, OpenRouter, Groq, Cerebras, GitHub Models, Qwen, DeepSeek, xAI Grok, Anthropic Claude, Ollama, vLLM, and any OpenAI-compatible gateway such as OmniRoute or LiteLLM. Not all are switched on; each needs its own key or server."}</p>
 <p className={"small muted"} style={{marginTop: "18px"}}>{"Independent use of their public services and open-source software. No partnership or endorsement is implied. Names and logos belong to their owners."}</p>
 </section>
 <section className={"sec"} id={"developers"} style={{paddingTop: "56px"}}>
