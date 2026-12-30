@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Provider } from "@/lib/types";
 import { JobOutputPanel } from "./JobOutputPanel";
 
-const PROVIDERS: Provider[] = ["vllm", "ollama", "gemini", "claude", "openrouter", "groq", "cerebras", "github", "qwen", "deepseek", "xai", "gateway"];
+const PROVIDERS: Provider[] = ["vllm", "ollama", "gemini", "claude", "openrouter", "groq", "cerebras", "github", "qwen", "deepseek", "xai", "mistral", "sambanova", "nvidia", "huggingface", "openai", "tinker", "gateway"];
 
 export function ReportGenerateForm() {
   const router = useRouter();

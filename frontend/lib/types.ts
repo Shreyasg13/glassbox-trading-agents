@@ -14,6 +14,12 @@ export type Provider =
   | "qwen"
   | "deepseek"
   | "xai"
+  | "mistral"
+  | "sambanova"
+  | "nvidia"
+  | "huggingface"
+  | "openai"
+  | "tinker"
   | "gateway";
 export type OrchestrationMode = "sequential" | "parallel" | "committee_vote";
 export type Role = "admin" | "viewer";

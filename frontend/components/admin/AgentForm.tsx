@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import type { AgentConfig, Provider } from "@/lib/types";
 import { JobOutputPanel } from "./JobOutputPanel";
 
-const PROVIDERS: Provider[] = ["vllm", "ollama", "gemini", "claude", "openrouter", "groq", "cerebras", "github", "qwen", "deepseek", "xai", "gateway"];
+const PROVIDERS: Provider[] = ["vllm", "ollama", "gemini", "claude", "openrouter", "groq", "cerebras", "github", "qwen", "deepseek", "xai", "mistral", "sambanova", "nvidia", "huggingface", "openai", "tinker", "gateway"];
 
 /** Add/remove chip list for an ordered string array -- same interaction
  * pattern as components/onboarding/StepPortfolio.tsx's ticker input,
@@ -41,7 +41,7 @@ function FallbackModelsInput({ value, onChange }: { value: string[]; onChange: (
               add();
             }
           }}
-          placeholder="e.g. gemini-3.8-flash (press Enter to add)"
+          placeholder="model name (press Enter to add)"
         />
         <button type="button" onClick={add} className="btn btn-ghost shrink-0">
           + Add
@@ -78,6 +78,13 @@ export function AgentForm({ initial }: { initial: AgentConfig }) {
   const [agent, setAgent] = useState<AgentConfig>(initial);
   const [error, setError] = useState<string | null>(null);
   const isEdit = Boolean(initial.id);
+  // Model suggestions for providers that have a key; any other model name can still be typed.
+  const routing = useQuery({
+    queryKey: ["provider-models"],
+    queryFn: () => apiFetch<{ providers: { provider: string; models?: string[] }[] }>("/api/admin/providers/routing?models=true", { token: token ?? undefined }),
+    enabled: Boolean(token),
+  });
+  const suggested = routing.data?.providers.find((p) => p.provider === agent.provider)?.models ?? [];
 
   const save = useMutation({
     mutationFn: async () => {
@@ -186,14 +193,20 @@ export function AgentForm({ initial }: { initial: AgentConfig }) {
                 Model
                 <input
                   className="input"
+                  list="agent-models"
                   value={agent.model ?? ""}
                   onChange={(e) => setAgent({ ...agent, model: e.target.value })}
                   placeholder="e.g. qwen2.5-32b-instruct"
                 />
+                <datalist id="agent-models">
+                  {suggested.map((m) => (
+                    <option key={m} value={m} />
+                  ))}
+                </datalist>
               </label>
             </div>
 
-            {agent.provider === "gemini" && (
+            {agent.provider && (
               <div className="flex flex-col gap-sp2">
                 <span className="text-[12px] font-semibold text-t3">
                   Fallback models{" "}

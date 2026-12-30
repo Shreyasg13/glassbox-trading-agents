@@ -605,3 +605,11 @@ def test_added_providers_are_off_without_a_key_and_paid_openai_is_not_in_failove
     monkeypatch.delenv("LLM_FAILOVER", raising=False)
     order = llm_router.failover_order()
     assert not {"openai", "tinker"} & set(order) and {"mistral", "sambanova", "nvidia", "huggingface"} <= set(order)
+
+
+def test_every_compatible_provider_can_be_chosen_for_an_agent():
+    from typing import get_args
+
+    from app.models import NarrativeProvider, Provider
+
+    assert set(SPECS) <= set(get_args(Provider)) <= set(get_args(NarrativeProvider))
