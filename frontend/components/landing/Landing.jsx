@@ -692,8 +692,8 @@ export default class Landing extends Component {
 </div>
 <div className={"tw"} style={{flexDirection: "column", alignItems: "flex-start", gap: "8px"}}>
 <h3 style={{fontSize: "18px"}}>{"2. REST API"}</h3>
-<p>{"Swap the key for a 15-minute read-only token. Your keys and the full reference are on the Developers page."}</p>
-<a className={"btn quiet"} href={BASE + "/developers"}>{"Open Developers (sign in)"}</a>
+<p>{"Swap the key for a 15-minute read-only token. The docs are open to everyone; keys are made on the Developers page."}</p>
+<a className={"btn quiet"} href={BASE + "/api-docs"}>{"Read the API docs"}</a>
 </div>
 <div className={"tw"} style={{flexDirection: "column", alignItems: "flex-start", gap: "8px"}}>
 <h3 style={{fontSize: "18px"}}>{"3. MCP server"}</h3>
