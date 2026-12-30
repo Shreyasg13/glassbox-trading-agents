@@ -98,9 +98,13 @@ def _leave_one_out(run: Dict[str, Any]) -> Dict[str, str]:
     changes the call. Empty if the stored votes can't be reproduced (an older run format)."""
     ok = [(a, _vote_weight(a, run)) for a in run.get("agents", []) if a.get("ok") and a.get("lean") in ("BUY", "SELL", "HOLD")]
     stored = run.get("votes")
+    shared = None
     if stored and sum(w for _, w in ok) - sum(stored.values()) > 0.05:  # run made after the engine got one vote
         first = next((a for a, _ in ok if a.get("type") == "deterministic"), None)
+        copies = sum(a.get("type") == "deterministic" for a, _ in ok)
         ok = [(a, w) for a, w in ok if a.get("type") != "deterministic" or a is first]
+        # with copies answering, dropping any one engine agent leaves the shared vote in place
+        shared = first["agent"] if copies > 1 else None
     votes = {"BUY": 0.0, "SELL": 0.0, "HOLD": 0.0}
     for a, w in ok:
         votes[a["lean"]] += w
@@ -109,7 +113,7 @@ def _leave_one_out(run: Dict[str, Any]) -> Dict[str, str]:
     out = {}
     for a, w in ok:
         alt = _winner({**votes, a["lean"]: votes[a["lean"]] - w})
-        if alt != run["decision"]:
+        if alt != run["decision"] and a["agent"] != shared:
             out[a["agent"]] = alt
     return out
 

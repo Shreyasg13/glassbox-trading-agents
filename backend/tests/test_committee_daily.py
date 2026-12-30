@@ -104,6 +104,15 @@ def test_copies_of_one_engine_signal_get_one_vote():
     assert [t["agent"] for t in r["tally"]] == ["e0", "a0", "a1"]
 
 
+def test_no_single_engine_copy_is_pivotal():
+    from app import strategy
+
+    agents = [{"agent": f"e{i}", "type": "deterministic", "ok": True, "lean": "BUY"} for i in range(3)]
+    agents.append({"agent": "a", "type": "llm", "ok": True, "lean": "SELL", "structured": True, "confidence": 60})
+    run = {"decision": "BUY", "engine_confidence": 80, "votes": {"BUY": 0.8, "SELL": 0.6, "HOLD": 0.0}, "agents": agents}
+    assert strategy._leave_one_out(run) == {}
+
+
 # ------------------------------------------------------------ symbol extraction --
 
 
