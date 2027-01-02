@@ -23,6 +23,7 @@ export async function startAuth0Login(): Promise<void> {
     client_id: CLIENT_ID,
     redirect_uri: redirectUri(),
     scope: "openid email",
+    connection: "email", // the button promises an emailed code
     audience: AUDIENCE,
     state,
     code_challenge: base64Url(new Uint8Array(challenge)),

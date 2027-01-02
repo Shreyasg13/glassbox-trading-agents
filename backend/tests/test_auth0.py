@@ -11,7 +11,7 @@ import respx
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from app import auth, auth0, rate_limit
+from app import auth, auth0, db, rate_limit
 from app.main import app
 
 DOMAIN, AUD = "tenant.example.auth0.com", "https://api.example"
@@ -167,3 +167,24 @@ def test_revoked_signing_key_is_not_kept(on, monkeypatch):
     monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", lambda self: {"keys": [{**jwk, "kid": "k2", "use": "sig"}]})
     auth0._jwks(DOMAIN).jwk_set_cache.put(None)  # the 5-minute key-set cache expiring
     assert _post(_token()).status_code == 401
+
+
+def test_one_identity_creates_one_account_even_under_a_second_username(real_db):
+    base = {"password_hash": None, "role": "viewer", "oauth_provider": "auth0", "oauth_subject": "race|1"}
+    db.create_user({**base, "username": "race@x.io", "username_lower": "race@x.io"})
+    with pytest.raises(db.UsernameTaken):
+        db.create_user({**base, "username": "race@x.io+auth0", "username_lower": "race@x.io+auth0"})
+    assert db.get_user_by_username("race@x.io+auth0") is None
+
+
+def test_only_the_first_subject_can_claim_an_account(real_db):
+    assert db.claim_identity("auth0-link|row-1", "auth0|a") == "auth0|a"
+    assert db.claim_identity("auth0-link|row-1", "auth0|b") == "auth0|a"
+    assert db.claim_identity("auth0-link|row-1", "auth0|a") == "auth0|a"
+
+
+def test_google_sign_in_withdraws_a_stale_verification(real_db):
+    auth.oauth_login("google", "g-stale", "old@x.io", email_verified=True)
+    auth.oauth_login("google", "g-stale", "new@x.io", email_verified=False)
+    row = db.get_user_by_oauth("google", "g-stale")
+    assert (row["email"], row["email_verified"]) == ("new@x.io", False)

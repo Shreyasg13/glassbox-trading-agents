@@ -126,6 +126,15 @@ username_claims_table = Table(
     Column("user_id", String, nullable=False),
 )
 
+# Same idea for sign-in identities: a (provider, subject) creates at most one account, and an existing
+# account is bound to at most one Auth0 subject, even when two sign-ins arrive together.
+identity_claims_table = Table(
+    "identity_claims",
+    metadata,
+    Column("key", String, primary_key=True),
+    Column("value", String, nullable=False),
+)
+
 # ---- First-party, cookie-free visit analytics (app/analytics.py) ----
 # One row per page view. Real columns (not a JSON blob) so the admin summary can GROUP BY in SQL.
 # NO IP address and NO user id is stored: `visitor` is a hash that rotates every day, so it can count
@@ -768,9 +777,22 @@ def create_user(data: Dict[str, Any]) -> Dict[str, Any]:
         with engine.begin() as conn:
             conn.execute(insert(username_claims_table).values(username_lower=data["username_lower"].strip().lower(), user_id=data["id"]))
             conn.execute(insert(users_table).values(id=data["id"], config=json.dumps(data)))
+            if data.get("oauth_subject"):
+                conn.execute(insert(identity_claims_table).values(key=f"{data['oauth_provider']}|{data['oauth_subject']}", value=data["id"]))
     except IntegrityError as exc:
         raise UsernameTaken(data["username_lower"]) from exc
     return data
+
+
+def claim_identity(key: str, value: str) -> str:
+    """First writer wins. Returns the value that holds `key`."""
+    try:
+        with engine.begin() as conn:
+            conn.execute(insert(identity_claims_table).values(key=key, value=value))
+    except IntegrityError:
+        with engine.connect() as conn:
+            return conn.execute(select(identity_claims_table.c.value).where(identity_claims_table.c.key == key)).scalar_one()
+    return value
 
 
 def update_user(user_id: str, patch: Dict[str, Any]) -> Optional[Dict[str, Any]]:

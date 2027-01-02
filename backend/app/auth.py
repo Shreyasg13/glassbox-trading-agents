@@ -246,8 +246,9 @@ def oauth_login(provider: str, subject: str, email: str, email_verified: bool = 
     row = db.get_user_by_oauth(provider, subject)
     if row is None:
         row = _create_external_user(provider, subject, email, email_verified=email_verified)
-    elif email_verified and not row.get("email_verified") and (row.get("email") or "").lower() == email.lower():
-        db.update_user(row["id"], {"email_verified": True})
+    elif row.get("email") != email or bool(row.get("email_verified")) != email_verified:
+        # Linking trusts this pair, so it follows what the provider says now, not what it once said.
+        db.update_user(row["id"], {"email": email, "email_verified": email_verified})
     return TokenPayload(sub=row["username"], role=row["role"])
 
 
@@ -298,7 +299,7 @@ def auth0_login(subject: str, email: Optional[str]) -> Optional[TokenPayload]:
             if r.get("oauth_provider") in ("google", "auth0") and r.get("email_verified") is True
             and (r.get("email") or "").lower() == email
         ]
-        if len(matches) == 1 and not matches[0].get("auth0_subject"):
+        if len(matches) == 1 and not matches[0].get("auth0_subject") and db.claim_identity(f"auth0-link|{matches[0]['id']}", subject) == subject:
             row = matches[0]
             db.update_user(row["id"], {"auth0_subject": subject})
         else:
