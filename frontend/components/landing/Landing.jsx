@@ -728,6 +728,11 @@ export default class Landing extends Component {
 <p style={{borderTop: "1px solid var(--line)", padding: "14px 0"}}>{"A paper-trading record you can compare with the market"}</p>
 <p style={{borderTop: "1px solid var(--line)", padding: "14px 0"}}>{"Your own committee: choose the members, write up to 3 agents of your own, and see its paper record"}</p>
 <p style={{borderTop: "1px solid var(--line)", padding: "14px 0"}}>{"A public error rate for the numbers"}</p>
+<p style={{borderTop: "1px solid var(--line)", padding: "14px 0"}}>{"A Monte Carlo range for your committee’s paper portfolio: possible paths drawn from its past days, not a forecast"}</p>
+<p style={{borderTop: "1px solid var(--line)", padding: "14px 0"}}>{"Paper results for a taxable and a tax-sheltered account (IRA, 401k, Roth)"}</p>
+<p style={{borderTop: "1px solid var(--line)", padding: "14px 0"}}>{"Economy charts: inflation, S&P 500 momentum (RSI) and the index after inflation"}</p>
+<p style={{borderTop: "1px solid var(--line)", padding: "14px 0"}}>{"Each committee call is added to a tamper-evident log"}</p>
+<p style={{borderTop: "1px solid var(--line)", padding: "14px 0"}}>{"Read-only API keys and an MCP server"}</p>
 </div>
 <div >
 <h3 style={{fontSize: "22px", paddingBottom: "12px"}}>{"In development"}</h3>
