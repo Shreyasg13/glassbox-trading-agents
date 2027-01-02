@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import time
+from threading import Lock
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -287,10 +288,14 @@ def _build_feed() -> Dict[str, Any]:
     return {"updated": updated, "latest": latest, "cards": cards, "disclaimer": disclaimer.text()}
 
 
+_feed_lock = Lock()
+
+
 def feed() -> Dict[str, Any]:
-    """Cached per worker for ten minutes, and rebuilt at once when a new trading day lands."""
-    days = db.list_all_committee_runs()
-    key = (len(days), max((r.get("date") or "" for r in days), default=""))
-    if _feed_cache["value"] is None or _feed_cache["key"] != key or time.monotonic() - _feed_cache["at"] > _FEED_TTL_S:
-        _feed_cache.update({"value": _build_feed(), "key": key, "at": time.monotonic()})
-    return _feed_cache["value"]
+    """New decisions invalidate immediately. Same-ID corrections expire after ten minutes."""
+    with _feed_lock:
+        key = db.committee_feed_version()
+        if (_feed_cache["value"] is None or _feed_cache["key"] != key
+                or time.monotonic() - _feed_cache["at"] >= _FEED_TTL_S):
+            _feed_cache.update({"value": _build_feed(), "key": key, "at": time.monotonic()})
+        return _feed_cache["value"]
