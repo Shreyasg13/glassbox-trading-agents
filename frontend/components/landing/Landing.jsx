@@ -134,11 +134,8 @@ export default class Landing extends Component {
     return (
 <>
 <div className={"gb"} data-theme={theme}>
-<div className={"gb heroband"} data-theme={"dark"}>
-<img className={"tower"} src={BASE + "/landing/4c245b6749.jpg"} alt={""} />
-<div className={"shade"}>
-</div>
-<div className={"wrap"} style={{position: "relative"}}>
+<div className="gb landing-nav" data-theme="dark">
+<div className="wrap">
 <header className={"topbar"}>
 <a className={"mark"} href={BASE + "/"}>
 <svg width={"36"} height={"36"} viewBox={"4 4 56 56"} fill={"none"} stroke={"currentColor"} strokeWidth={"7.5"} strokeLinecap={"round"} strokeLinejoin={"round"} aria-hidden={"true"} style={{color: "var(--brand)", flex: "none"}}>
@@ -162,9 +159,17 @@ export default class Landing extends Component {
 </path>
 </svg>
 </button>
-<a className={"btn quiet hide-s"} href={BASE + "/login"}>{"Sign in"}</a>
+<a className={"btn quiet"} href={BASE + "/login"}>{"Sign in"}</a>
 <a className={"btn"} href={BASE + "/signup"}>{"Create account"}</a>
 </header>
+</div>
+</div>
+<div className={"gb heroband"} data-theme={"dark"}>
+<img className={"tower"} src={BASE + "/landing/4c245b6749.jpg"} alt={""} />
+<div className={"shade"}>
+</div>
+<div className={"wrap"} style={{position: "relative"}}>
+
 <section className={"hero"}>
 <div style={{display: "flex", flexDirection: "column", gap: "26px", alignItems: "flex-start"}}>
 <h1 aria-label={"See inside every stock score."}>
