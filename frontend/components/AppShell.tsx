@@ -85,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="grid min-h-screen grid-cols-1 md:grid-cols-[230px_minmax(0,1fr)]">
-      <aside className="hidden flex-col gap-sp1 border-r border-border bg-bg1/90 p-sp3 md:flex">
+      <aside className="sticky top-0 hidden h-dvh self-start overflow-y-auto overscroll-contain flex-col gap-sp1 border-r border-border bg-bg1/90 p-sp3 md:flex">
         <Link href="/" className="mb-sp6 flex items-center gap-sp3 px-sp3 py-sp2">
           <svg width="34" height="34" viewBox="4 4 56 56" fill="none" stroke="currentColor" strokeWidth="7.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-teal">
             <path d="M50 18.4 32 8 11.2 20V44L32 56 52.8 44V31L34 41.8" />
@@ -143,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen min-w-0 flex-col">
         <div className="glass-nav sticky top-0 z-40 flex flex-wrap items-center gap-x-sp4 gap-y-sp2 px-sp5 py-sp3">
           <Link href="/" className="text-[15px] font-bold text-t1 md:hidden">GlassBox</Link>
-          <nav aria-label="More" className="flex gap-sp3 text-[13px] md:hidden">
+          <nav aria-label="More" className="order-last flex w-full overflow-x-auto whitespace-nowrap gap-sp3 text-[13px] md:hidden">
             {(token ? moreLinks : []).map((l) => (
               <Link key={l.href} href={l.href} className="py-sp2 text-t2">{l.label}</Link>
             ))}
@@ -171,9 +171,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           )}
         </div>
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-sp5 py-sp6">{children}</main>
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-sp5 py-sp6 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-sp6">{children}</main>
         {token && (
-          <nav aria-label="Main" className="sticky bottom-0 z-40 flex border-t border-border bg-panel px-sp1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1 md:hidden">
+          <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-panel px-sp1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1 md:hidden">
             {tabLinks.map((l) => {
               const active = pathname.startsWith(l.href);
               return (

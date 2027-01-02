@@ -410,6 +410,7 @@ export default class Landing extends Component {
 </div>
 </section>
 <section className={"sec"} id={"open-a-score"}>
+<p className="small"><a href="https://www.sec.gov/edgar/browse/?CIK=320193" target="_blank" rel="noopener noreferrer">Browse Apple filings on SEC EDGAR</a></p>
 <div className={"opengrid"}>
 <div style={{display: "flex", flexDirection: "column", gap: "18px"}}>
 <h2 >{"Then open any number and check it"}</h2>
@@ -597,7 +598,7 @@ export default class Landing extends Component {
 <ol className={"g3"} style={{listStyle: "none", padding: "0", margin: "40px 0 0"}}>
 <li style={{borderTop: "3px solid var(--brand)", paddingTop: "20px", display: "flex", flexDirection: "column", gap: "10px"}}>
 <h3 style={{fontSize: "24px"}}>{"1. Fetch the data"}</h3>
-<p >{"Company figures come from public SEC filings. Prices come from Yahoo Finance, and economic data from FRED, the US Treasury and BLS."}</p>
+<p >Company figures come from <a href="https://www.sec.gov/edgar/search/" target="_blank" rel="noopener noreferrer">public SEC filings on EDGAR</a>. Prices come from Yahoo Finance, and economic data from FRED, the US Treasury and BLS.</p>
 </li>
 <li style={{borderTop: "3px solid var(--brand)", paddingTop: "20px", display: "flex", flexDirection: "column", gap: "10px"}}>
 <h3 style={{fontSize: "24px"}}>{"2. Explain the math"}</h3>
