@@ -33,8 +33,8 @@ def real_db(tmp_path, monkeypatch):
 
     real.metadata.create_all(eng)
     monkeypatch.setattr(real, "engine", eng)
-    for cache in (casebook._feed_cache, casebook._posts_cache):  # per-worker caches would leak one test's days into the next
-        cache.update({"value": None, "key": None})
+    casebook._posts_cache.clear()
+    casebook._feed_cache.update({"value": None, "key": None})
     return real
 
 

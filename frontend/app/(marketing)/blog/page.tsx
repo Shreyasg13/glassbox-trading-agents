@@ -1,20 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, apiFetch } from "@/lib/api";
 import type { CasebookIndex, Recap } from "@/lib/types";
 import { Feed } from "@/components/blog/Feed";
 import { PostGrid } from "@/components/blog/PostGrid";
 
-/** GlassBox Research blog: the Committee Casebook, one post per day the committee sat. */
-export default function BlogIndexPage() {
-  const q = useQuery({
-    queryKey: ["casebook"],
-    queryFn: () => apiFetch<CasebookIndex>("/api/public/casebook?limit=120"),
+function pageOptions(before: string) {
+  const cursor = before ? "&before=" + encodeURIComponent(before) : "";
+  return {
+    queryKey: ["casebook", "page", before],
+    queryFn: () => apiFetch<CasebookIndex & { next_before: string | null }>(
+      "/api/public/casebook?limit=10" + cursor,
+    ),
     staleTime: 5 * 60 * 1000,
     retry: false,
-  });
+  };
+}
+
+export default function BlogIndexPage() {
+  const client = useQueryClient();
+  const [pages, setPages] = useState([""]);
+  const q = useQuery(pageOptions(pages[pages.length - 1]));
+  const next = q.data?.next_before;
+  useEffect(() => {
+    if (next) void client.prefetchQuery(pageOptions(next));
+  }, [client, next]);
+  function changePage(stack: string[]) {
+    document.getElementById("casebook-posts")?.scrollIntoView();
+    setPages(stack);
+  }
   const recaps = useQuery({
     queryKey: ["recaps"],
     queryFn: () => apiFetch<{ recaps: Recap[] }>("/api/public/recaps"),
@@ -55,6 +72,7 @@ export default function BlogIndexPage() {
           </div>
         </div>
       )}
+      <div id="casebook-posts" className="scroll-mt-24" />
       {q.data && q.data.posts.length > 0 && (
         <>
           <h2 className="mb-sp4 text-[20px] font-extrabold text-t1">All posts</h2>
@@ -62,6 +80,15 @@ export default function BlogIndexPage() {
         </>
       )}
 
+      {(pages.length > 1 || next) && (
+        <nav aria-label="Casebook pages" className="mt-sp4 flex items-center justify-between">
+          <button className="p-sp3 disabled:opacity-40" disabled={pages.length === 1}
+            onClick={() => changePage(pages.slice(0, -1))}>Previous</button>
+          <span aria-live="polite">Page {pages.length}</span>
+          <button className="p-sp3 disabled:opacity-40" disabled={!next}
+            onClick={() => next && changePage([...pages, next])}>Next</button>
+        </nav>
+      )}
       {q.data && <p className="mt-sp8 text-[11px] leading-relaxed text-t3">{q.data.disclaimer}</p>}
     </section>
   );

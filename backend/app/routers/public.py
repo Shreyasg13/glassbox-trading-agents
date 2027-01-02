@@ -86,9 +86,12 @@ async def track_record_summary() -> dict[str, Any]:
 
 
 @router.get("/casebook", dependencies=[Depends(require_role("public"))])
-async def casebook_posts(limit: int = Query(30, ge=1, le=120)) -> dict[str, Any]:
+async def casebook_posts(
+    limit: int = Query(30, ge=1, le=120),
+    before: str | None = Query(None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+) -> dict[str, Any]:
     """The Committee Casebook blog index: one post per day the committee sat, newest first."""
-    return await run_in_threadpool(casebook.posts, limit)
+    return await run_in_threadpool(casebook.posts, limit, before)
 
 
 @router.get("/casebook/feed", dependencies=[Depends(require_role("public"))])

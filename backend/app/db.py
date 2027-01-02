@@ -620,6 +620,28 @@ def list_all_committee_runs() -> List[Dict[str, Any]]:
     return _committee_rows()
 
 
+def casebook_dates(limit: int, before: Optional[str]):
+    """Page over YYYY-MM-DD:SYMBOL keys without reading the research documents."""
+    key = committee_runs_table.c.id
+    day = func.substr(key, 1, 10)
+    stmt = select(day, func.count()).where(key.like("____-__-__:%"))
+    if before:
+        stmt = stmt.where(key < before)
+    with engine.connect() as conn:
+        return conn.execute(stmt.group_by(day).order_by(day.desc()).limit(limit)).all()
+
+
+def casebook_runs(dates: List[str]) -> List[Dict[str, Any]]:
+    if not dates:
+        return []
+    key = committee_runs_table.c.id
+    stmt = select(committee_runs_table.c.config).where(
+        key.like("____-__-__:%"), func.substr(key, 1, 10).in_(dates)
+    )
+    with engine.connect() as conn:
+        return [json.loads(row.config) for row in conn.execute(stmt)]
+
+
 def get_committee_run(run_id: str) -> Optional[Dict[str, Any]]:
     """Get a single committee run by its ID (e.g. '2024-04-23:AAPL')."""
     with engine.connect() as conn:
