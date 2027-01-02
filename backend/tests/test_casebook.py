@@ -133,3 +133,26 @@ def test_feed_empty_without_runs(real_db):
     casebook._feed_cache.update({"value": None, "key": None})
     with TestClient(app) as client:
         assert client.get("/api/public/casebook/feed").json()["cards"] == []
+
+
+def test_feed_reads_history_only_on_cache_miss(real_db, monkeypatch):
+    monkeypatch.setattr(casebook, "_book", lambda: None)
+    reads = []
+    original = db.list_all_committee_runs
+
+    def read():
+        reads.append(1)
+        return original()
+
+    monkeypatch.setattr(db, "list_all_committee_runs", read)
+    _seed(_run("2026-10-14", "MSFT"))
+    assert casebook.feed()["latest"] == "2026-10-14"
+    _seed({"id": "ask:private"})
+    assert casebook.feed()["latest"] == "2026-10-14"
+    assert len(reads) == 1
+    _seed(_run("2026-10-15", "NVDA"))
+    assert casebook.feed()["latest"] == "2026-10-15"
+    assert len(reads) == 2
+    casebook._feed_cache["at"] -= casebook._FEED_TTL_S
+    casebook.feed()
+    assert len(reads) == 3

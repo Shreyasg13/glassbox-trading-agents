@@ -608,6 +608,14 @@ def list_committee_runs(limit: int = 60) -> List[Dict[str, Any]]:
     return items[:limit]
 
 
+def committee_feed_version():
+    """Check for new decisions across workers without transferring any research JSON."""
+    key = committee_runs_table.c.id
+    stmt = select(func.count(), func.max(key)).where(key.like("____-__-__:%"))
+    with engine.connect() as conn:
+        return tuple(conn.execute(stmt).one())
+
+
 def list_all_committee_runs() -> List[Dict[str, Any]]:
     return _committee_rows()
 
