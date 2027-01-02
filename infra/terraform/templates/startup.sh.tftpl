@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Boot script, identical on every cloud (Debian 12). Safe to re-run.
+set -euo pipefail
+exec > >(tee -a /var/log/glassbox-startup.log) 2>&1
+
+if ! command -v docker >/dev/null; then
+  apt-get update -y && apt-get install -y curl git ca-certificates
+  curl -fsSL https://get.docker.com | sh
+fi
+
+APP=/opt/glassbox
+if [ ! -d "$APP/.git" ]; then git clone ${repo_url} "$APP"; fi
+cd "$APP"
+git fetch --depth 1 origin ${repo_ref} && git checkout -f FETCH_HEAD
+
+%{ if env_b64 != "" ~}
+echo '${env_b64}' | base64 -d > .env
+%{ else ~}
+echo "No app_env given: put /opt/glassbox/.env in place, then run: cd /opt/glassbox && docker compose up -d ${compose_services}"
+exit 0
+%{ endif ~}
+{
+  echo
+  echo "APP_DOMAIN=${app_domain}"
+  echo "REGISTRY=${image_registry}"
+  echo "IMAGE_TAG=${image_tag}"
+} >> .env
+chmod 600 .env
+
+%{ if docker_login_cmd != "" ~}
+${docker_login_cmd}
+%{ endif ~}
+docker compose pull ${compose_services}
+docker compose up -d ${compose_services}

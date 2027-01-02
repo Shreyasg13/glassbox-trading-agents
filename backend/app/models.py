@@ -384,6 +384,38 @@ class AgentSubscriptions(BaseModel):
     agent_ids: List[str] = Field(default_factory=list)
 
 
+class CustomAgent(BaseModel):
+    """A user's own committee member: a name and a strategy in plain words. Provider, model and
+    parameters are the server's, never the user's."""
+
+    name: str = Field(..., min_length=1, max_length=40)
+    strategy: str = Field(..., min_length=10, max_length=800)
+
+
+class ApiKeyCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=40)
+
+
+class ApiKeyExchange(BaseModel):
+    api_key: str = Field(..., max_length=100)
+
+
+class ApiToken(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+
+
+class AlertContacts(BaseModel):
+    """Where to text a user. E.164 (+ and country code), or null to remove it. No texts are sent yet."""
+
+    phone: Optional[str] = Field(default=None, pattern=r"^\+[1-9]\d{7,14}$")
+
+
+class CustomAgents(BaseModel):
+    agents: List[CustomAgent] = Field(default_factory=list, max_length=3)
+
+
 # ---- /api/me/entitlements, /api/me/verify/{ticker} ----
 
 class Entitlements(BaseModel):

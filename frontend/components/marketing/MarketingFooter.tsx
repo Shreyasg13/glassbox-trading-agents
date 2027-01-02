@@ -1,6 +1,8 @@
+import Link from "next/link";
+
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-border px-sp6 py-sp8 md:px-sp10">
+    <footer className="border-t border-border px-sp6 pb-[88px] pt-sp8 md:px-sp10 md:pb-sp8">
       <div className="mx-auto flex max-w-[1100px] flex-col gap-sp5">
         <div className="flex flex-wrap items-center justify-between gap-sp4">
           <div className="flex items-center gap-sp2">
@@ -12,11 +14,10 @@ export function MarketingFooter() {
             </span>
           </div>
           <div className="flex flex-wrap gap-sp5 text-[12.5px] text-t3">
-            <a href="#" className="hover:text-t1">Privacy Policy</a>
-            <a href="#" className="hover:text-t1">Terms of Service</a>
-            <a href="#" className="hover:text-t1">Disclaimer</a>
-            <a href="/blog" className="hover:text-t1">Blog</a>
-            <a href="#" className="hover:text-t1">Contact</a>
+            <Link href="/privacy" className="hover:text-t1">Privacy</Link>
+            <Link href="/blog" className="hover:text-t1">Blog</Link>
+            <Link href="/error-rate" className="hover:text-t1">Error rate</Link>
+            <a href="https://shreyashgondane.com/" className="hover:text-t1">Contact</a>
           </div>
         </div>
         <p className="text-[11.5px] leading-relaxed text-t4">

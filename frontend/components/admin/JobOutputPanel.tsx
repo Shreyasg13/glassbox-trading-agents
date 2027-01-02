@@ -23,6 +23,7 @@ export function JobOutputPanel({
   showInput = true,
   onDone,
   jobStatusBasePath,
+  requireInput = false,
 }: {
   startUrl: string;
   buildBody?: (input: string) => unknown;
@@ -34,6 +35,7 @@ export function JobOutputPanel({
    * a self-service job kind (e.g. startUrl="/api/me/run-report"), which
    * checks job ownership instead of requiring admin role. */
   jobStatusBasePath?: string;
+  requireInput?: boolean;
 }) {
   const { token } = useAuth();
   const [input, setInput] = useState("");
@@ -62,7 +64,7 @@ export function JobOutputPanel({
           onChange={(e) => setInput(e.target.value)}
         />
       )}
-      <button className="btn btn-primary self-start" disabled={running} onClick={handleRun}>
+      <button className="btn btn-primary self-start" disabled={running || (requireInput && !input.trim())} onClick={handleRun}>
         {running ? "Running…" : runLabel}
       </button>
 

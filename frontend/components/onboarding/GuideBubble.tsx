@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLensVoice } from "@/lib/useLensVoice";
 import { GLASSBOX_GUIDE, GUIDE_ELEVENLABS_VOICE_ID, GUIDE_KOKORO_VOICE_ID } from "@/lib/glassboxGuide";
 
@@ -62,22 +62,80 @@ export function useCaptionSweep(message: string) {
 
 /**
  * The GlassBox Guide's avatar + name/role badge -- shared across
- * onboarding, the dashboard welcome note, and My Agents, so the Guide
+ * onboarding, the dashboard welcome note, and Committee, so the Guide
  * reads as one consistent identity everywhere it appears.
  */
+/** Aria can wear any of the eight marble portraits from the landing carousel; the choice stays in this browser. */
+const LOOKS = [
+  ["a9039e6ab8", "Woman with a headband"],
+  ["d78aaf3737", "Woman with curls"],
+  ["ad6d27cbc9", "Veiled woman"],
+  ["e15b4d6fe2", "Bearded elder"],
+  ["2cd8d06e67", "Young man"],
+  ["7c79ac5c25", "Man with a fringe"],
+  ["27d28eee82", "Shaven man"],
+  ["e37e34b224", "Philosopher"],
+] as const;
+const LOOK_KEY = "gb-aria-look";
+const portrait = (id: string) => `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/landing/${id}.webp`;
+
+function readLook(): string {
+  try {
+    const saved = localStorage.getItem(LOOK_KEY);
+    if (LOOKS.some(([id]) => id === saved)) return saved as string;
+  } catch {
+    // storage blocked: keep the default
+  }
+  return LOOKS[0][0];
+}
+
+function watchLook(onChange: () => void) {
+  window.addEventListener(LOOK_KEY, onChange);
+  return () => window.removeEventListener(LOOK_KEY, onChange);
+}
+
+const useLook = () => useSyncExternalStore(watchLook, readLook, () => LOOKS[0][0]);
+
 export function GuideAvatar({ size = 38 }: { size?: number }) {
+  const look = useLook();
   return (
-    <div
-      className="grid shrink-0 place-items-center rounded-full text-[15px] font-extrabold"
-      style={{
-        width: size,
-        height: size,
-        background: `var(--c-${GLASSBOX_GUIDE.accent}-dim)`,
-        color: `var(--c-${GLASSBOX_GUIDE.accent})`,
-        border: `2px solid var(--c-${GLASSBOX_GUIDE.accent})`,
-      }}
-    >
-      ✓
+    // eslint-disable-next-line @next/next/no-img-element -- static portrait, no image server
+    <img
+      src={portrait(look)}
+      alt=""
+      className="shrink-0 rounded-full bg-[#0C1113] object-cover"
+      style={{ width: size, height: size, objectPosition: "50% 20%", border: `2px solid var(--c-${GLASSBOX_GUIDE.accent})` }}
+    />
+  );
+}
+
+export function GuideLookPicker() {
+  const look = useLook();
+  function choose(id: string) {
+    try {
+      localStorage.setItem(LOOK_KEY, id);
+    } catch {
+      return;
+    }
+    window.dispatchEvent(new Event(LOOK_KEY));
+  }
+  return (
+    <div role="radiogroup" aria-label={`Choose how ${GLASSBOX_GUIDE.name} looks`} className="flex flex-wrap justify-center gap-1.5">
+      {LOOKS.map(([id, label]) => (
+        <button
+          key={id}
+          type="button"
+          role="radio"
+          aria-checked={look === id}
+          aria-label={label}
+          title={label}
+          onClick={() => choose(id)}
+          className={`h-9 w-9 overflow-hidden rounded-full border-2 bg-[#0C1113] ${look === id ? "border-teal" : "border-transparent opacity-60 hover:opacity-100"}`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- static portrait */}
+          <img src={portrait(id)} alt="" loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: "50% 20%" }} />
+        </button>
+      ))}
     </div>
   );
 }
@@ -95,7 +153,7 @@ export function GuideAvatar({ size = 38 }: { size?: number }) {
  * step automatically without waiting for that click -- gated on
  * `voice.enabled`, which the onboarding intro's "Get Started" button
  * turns on via a real user gesture before the first step ever renders.
- * Outside onboarding (dashboard welcome note, My Agents), voice stays
+ * Outside onboarding (dashboard welcome note, Committee), voice stays
  * click-only. stop() fires on unmount so navigating away cuts audio off
  * cleanly (the `key`-driven remount from step to step in OnboardingFlow
  * already causes this unmount naturally).

@@ -95,39 +95,41 @@ export default async function DashboardPage() {
     ]);
 
   return (
-    <div className="grid grid-cols-1 gap-sp5 lg:grid-cols-3">
-      <div className="lg:col-span-3">
-        <DashboardWelcomeNote />
-      </div>
-      <div className="lg:col-span-3">
-        <StancePanel />
-      </div>
-      <div className="lg:col-span-3">
-        <DigestPanel />
-      </div>
-      <StatsBoard summary={dailySummary} stats={portfolioStats} />
+    <div className="flex flex-col gap-sp6">
+      <DashboardWelcomeNote />
+      <StancePanel />
       <MyPortfolioPanel />
-      <SignalTicker initialSignals={initialSignals} />
-      <PortfolioOverviewPanel initialData={holdings} />
-      <StressTestPanel />
-      <div className="lg:col-span-2">
-        <AgentPerformancePanel data={agentPerformance} />
-      </div>
-      <SectorAllocationChart initialHoldings={holdings?.holdings ?? []} />
-      <div className="lg:col-span-2">
-        <InsightsAlertsPanel signals={initialSignals} />
-      </div>
-      <MissedOpportunitiesPanel
-        signals={initialSignals}
-        recentTrades={portfolioStats?.recent_trades ?? []}
-        hasTradeHistory={portfolioStats?.has_trade_history ?? false}
-      />
-      <div className="lg:col-span-3">
-        <VerifySignalPanel />
-      </div>
-      <div className="lg:col-span-3">
-        <TrackComparisonPanel track1={track1} track2={track2} />
-      </div>
+      <VerifySignalPanel />
+      <details>
+        <summary className="min-h-[44px] cursor-pointer text-[15px] font-semibold text-t1">Get this page by email</summary>
+        <div className="mt-sp3">
+          <DigestPanel />
+        </div>
+      </details>
+      <details>
+        <summary className="min-h-[44px] cursor-pointer text-[15px] font-semibold text-t1">Signals, risk and more detail</summary>
+        <div className="mt-sp3 grid grid-cols-1 gap-sp5 lg:grid-cols-3">
+          <StatsBoard summary={dailySummary} stats={portfolioStats} />
+          <SignalTicker initialSignals={initialSignals} />
+          <PortfolioOverviewPanel initialData={holdings} />
+          <StressTestPanel />
+          <div className="lg:col-span-2">
+            <AgentPerformancePanel data={agentPerformance} />
+          </div>
+          <SectorAllocationChart initialHoldings={holdings?.holdings ?? []} />
+          <div className="lg:col-span-2">
+            <InsightsAlertsPanel signals={initialSignals} />
+          </div>
+          <MissedOpportunitiesPanel
+            signals={initialSignals}
+            recentTrades={portfolioStats?.recent_trades ?? []}
+            hasTradeHistory={portfolioStats?.has_trade_history ?? false}
+          />
+          <div className="lg:col-span-3">
+            <TrackComparisonPanel track1={track1} track2={track2} />
+          </div>
+        </div>
+      </details>
     </div>
   );
 }

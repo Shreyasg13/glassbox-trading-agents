@@ -33,7 +33,7 @@ export default function NotificationsPage() {
     retry: false,
   });
   const read = useMutation({
-    mutationFn: (ids: string[] | null) => apiFetch<{ marked: number; unread: number }>("/api/me/notifications/read", { method: "POST", ...opts, body: JSON.stringify({ ids }) }),
+    mutationFn: (ids: string[] | null) => apiFetch<{ marked: number; unread: number }>("/api/me/notifications/read", { method: "POST", keepalive: true, ...opts, body: JSON.stringify({ ids }) }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["inbox"] });
       qc.invalidateQueries({ queryKey: ["unread-count"] });

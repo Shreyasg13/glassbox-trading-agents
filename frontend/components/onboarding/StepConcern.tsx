@@ -35,23 +35,25 @@ export function StepConcern({
   value,
   onChange,
 }: {
-  value: ConcernId | null;
-  onChange: (id: ConcernId) => void;
+  value: ConcernId[];
+  onChange: (ids: ConcernId[]) => void;
 }) {
   return (
     <div>
-      <div className="mb-1 text-[17px] font-bold text-t1">What&apos;s your biggest investing concern?</div>
+      <div className="mb-1 text-[17px] font-bold text-t1">What concerns you about investing?</div>
       <div className="mb-sp4 text-[13px] text-t3">
-        Your answer personalises your alerts, reports, and dashboard layout.
+        Tick all that apply. Your answers personalise your alerts, reports, and dashboard layout.
       </div>
       <div className="flex flex-col gap-sp2">
         {options.map((opt) => {
-          const selected = value === opt.id;
+          const selected = value.includes(opt.id);
           return (
             <button
               key={opt.id}
               type="button"
-              onClick={() => onChange(opt.id)}
+              role="checkbox"
+              aria-checked={selected}
+              onClick={() => onChange(selected ? value.filter((id) => id !== opt.id) : [...value, opt.id])}
               className={`flex items-center gap-sp3 rounded-r2 border p-sp3 text-left transition-colors ${
                 selected ? "border-teal bg-teal/[0.04]" : "border-border hover:border-border2"
               }`}
@@ -67,7 +69,7 @@ export function StepConcern({
                 <div className="text-[12px] text-t3">{opt.sub}</div>
               </div>
               <div
-                className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border text-[11px] ${
+                className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] border text-[11px] ${
                   selected ? "border-teal bg-teal text-bg" : "border-border2 text-transparent"
                 }`}
               >

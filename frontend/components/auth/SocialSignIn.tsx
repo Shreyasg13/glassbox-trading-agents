@@ -1,6 +1,7 @@
 "use client";
 
 import { apiUrl } from "@/lib/api";
+import { auth0Enabled, startAuth0Login } from "@/lib/auth0";
 
 // Google sign-in is real (backend/app/routers/oauth.py) -- the button
 // below is a plain link to /auth/oauth/google/start, which redirects to
@@ -63,6 +64,12 @@ export function SocialSignIn() {
           }
         />
       </div>
+
+      {auth0Enabled && (
+        <button type="button" onClick={startAuth0Login} className="btn btn-ghost mb-sp4 w-full justify-center">
+          Email me a sign-in code
+        </button>
+      )}
 
       <div className="mb-sp4 flex items-center gap-sp3 text-[11px] text-t3">
         <div className="h-px flex-1 bg-border" />

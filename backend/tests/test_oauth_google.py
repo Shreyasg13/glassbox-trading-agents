@@ -44,7 +44,7 @@ async def test_exchange_code_success_returns_sub_and_email(monkeypatch):
         return_value=httpx.Response(200, json={"sub": "google-sub-123", "email": "shreyash@example.com"})
     )
     profile = await oauth_google.exchange_code("fake-code", "https://example.com/auth/oauth/google/callback")
-    assert profile == {"sub": "google-sub-123", "email": "shreyash@example.com"}
+    assert profile == {"sub": "google-sub-123", "email": "shreyash@example.com", "email_verified": False}
 
 
 @respx.mock

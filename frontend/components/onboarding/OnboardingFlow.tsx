@@ -3,15 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth";
+import { apiFetch } from "@/lib/api";
 import { useLensVoice } from "@/lib/useLensVoice";
 import { StepIndicator } from "./StepIndicator";
 import { StepConcern } from "./StepConcern";
 import { StepPortfolio } from "./StepPortfolio";
 import { StepVerify } from "./StepVerify";
 import { StepAlerts } from "./StepAlerts";
-import { GuideAvatar, GuideBubble } from "./GuideBubble";
+import { GuideAvatar, GuideLookPicker, GuideBubble } from "./GuideBubble";
 import { AriaHero } from "./AriaHero";
-import { initialOnboardingState, type OnboardingState } from "./types";
+import { cleanPhone, contactsReady, initialOnboardingState, type OnboardingState } from "./types";
 import {
   GLASSBOX_GUIDE,
   GUIDE_INTRO_MESSAGE,
@@ -24,7 +25,7 @@ import {
   onboardingCompleteKey,
 } from "@/lib/glassboxGuide";
 
-// Four real steps -- Your concern, Portfolio, First verify, Alerts. The
+// Four real steps -- Your concerns, Portfolio, First verify, Alerts. The
 // agent-pick step that used to sit at index 0 is retired: it was a second,
 // confusing identity alongside Aria (the actual, single guide persona),
 // not a feature anyone's flow depended on downstream (OnboardingState's
@@ -35,7 +36,7 @@ type Persisted = { step: number; state: OnboardingState };
 
 export function OnboardingFlow() {
   const router = useRouter();
-  const { username, loading: authLoading } = useAuth();
+  const { username, token, loading: authLoading } = useAuth();
   // Onboarding is the one flow where the Guide's voice is on by default
   // and speaks each step automatically (spec: "live onboarding assistant
   // with voice, clear steps"), unlike the rest of the app where voice
@@ -67,7 +68,7 @@ export function OnboardingFlow() {
       if (raw) {
         const parsed = JSON.parse(raw) as Persisted;
         setStep(parsed.step);
-        setState(parsed.state);
+        setState({ ...initialOnboardingState, ...parsed.state }); // older saved drafts have no `concerns`
       }
     } catch {
       // malformed/inaccessible storage -- start fresh from the intro
@@ -84,12 +85,24 @@ export function OnboardingFlow() {
     }
   }, [hydrated, username, step, state]);
 
+  const [saveError, setSaveError] = useState<string | null>(null);
+
   function patch(next: Partial<OnboardingState>) {
     setState((prev) => ({ ...prev, ...next }));
   }
 
   async function complete() {
-    // TODO: POST `state` to /api/onboarding once the FastAPI gateway exposes it.
+    // TODO: the rest of `state` has no endpoint yet; only the contact details are saved on the account.
+    setSaveError(null);
+    try {
+      if (token && state.delivery.includes("Email"))
+        await apiFetch("/api/me/digest", { method: "PUT", token, body: JSON.stringify({ enabled: true, email: state.email.trim(), frequency: state.frequency === "weekly" ? "weekly" : "daily" }) });
+      if (token && state.delivery.includes("SMS"))
+        await apiFetch("/api/me/alert-contacts", { method: "PUT", token, body: JSON.stringify({ phone: cleanPhone(state.phone) }) });
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : "Your contact details could not be saved. Try again.");
+      return;
+    }
     try {
       localStorage.setItem(onboardingCompleteKey(username), "1");
       localStorage.removeItem(onboardingStateKey(username));
@@ -121,6 +134,7 @@ export function OnboardingFlow() {
             <div className="text-[10.5px] uppercase tracking-wide text-t3">Verification enabled</div>
           </div>
         </div>
+        {saveError && <p role="alert" className="text-[12.5px] font-semibold text-red">{saveError}</p>}
         <button type="button" onClick={complete} className="btn btn-primary px-sp6 py-sp3">
           Open Dashboard →
         </button>
@@ -141,6 +155,7 @@ export function OnboardingFlow() {
           </div>
         </div>
         <p className="text-[14px] leading-relaxed text-t2">&ldquo;{GUIDE_INTRO_MESSAGE}&rdquo;</p>
+        <GuideLookPicker />
         <button
           type="button"
           onClick={() => {
@@ -165,9 +180,11 @@ export function OnboardingFlow() {
       <div className="hidden lg:block">
         <div className="sticky top-sp5">
           <AriaHero key={step} message={stepMessage} autoSpeak />
-          {step === 0 && state.concern && (
+          {step === 0 && state.concerns.length > 0 && (
             <p className="-mt-sp2 mb-sp4 rounded-r3 border border-teal/[0.18] bg-teal/[0.05] p-sp3 text-[12px] text-teal">
-              {GUIDE_CONCERN_ACK[state.concern]}
+              {state.concerns.map((c) => (
+                <span key={c} className="block">{GUIDE_CONCERN_ACK[c]}</span>
+              ))}
             </p>
           )}
           {step === 1 && (
@@ -200,7 +217,7 @@ export function OnboardingFlow() {
             footer below never gets pushed off-screen with it. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-sp6 py-sp4">
           {step === 0 && (
-            <StepConcern value={state.concern} onChange={(concern) => patch({ concern })} />
+            <StepConcern value={state.concerns} onChange={(concerns) => patch({ concerns })} />
           )}
           {step === 1 && (
             <StepPortfolio tickers={state.tickers} onTickersChange={(tickers) => patch({ tickers })} />
@@ -223,7 +240,8 @@ export function OnboardingFlow() {
           <button
             type="button"
             onClick={() => setStep(step + 1)}
-            className="ml-auto min-w-[170px] rounded-r2 bg-teal px-sp5 py-sp2 text-[14px] font-bold text-bg shadow-teal transition-transform hover:-translate-y-px hover:bg-teal2"
+            disabled={step === LAST_STEP && !contactsReady(state)}
+            className="ml-auto min-w-[170px] rounded-r2 bg-teal px-sp5 py-sp2 text-[14px] font-bold disabled:cursor-not-allowed disabled:opacity-50 text-bg shadow-teal transition-transform hover:-translate-y-px hover:bg-teal2"
           >
             {step === LAST_STEP ? "Finish →" : "Continue →"}
           </button>

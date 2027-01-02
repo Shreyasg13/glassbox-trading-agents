@@ -9,6 +9,29 @@ const PAGE = 12;
 const fmt = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const KICKER_TONE: Record<CasebookTeaser["kicker"], string> = { Overrule: "text-gold", Debate: "text-teal", Casebook: "text-t3" };
 
+/** The day at a glance, drawn here from the post's own calls (the static site has no image server). */
+function Cover({ p, featured }: { p: CasebookTeaser; featured: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`flex aspect-[1200/630] w-full flex-col justify-between border-b border-border bg-[#0C1113] p-sp4 ${featured ? "md:w-[55%] md:border-b-0 md:border-r" : ""}`}
+    >
+      <span className="text-[11px] font-semibold text-[#A9BBBD]">{fmt(p.date)}</span>
+      <div className="grid grid-cols-5 gap-1.5">
+        {p.symbols.map((sym) => {
+          const lean = p.decisions[sym] ?? "HOLD";
+          return (
+            <span key={sym} className="mono rounded-[4px] py-1 text-center text-[10px] font-semibold text-[#0C1113]" style={{ background: lean === "BUY" ? "#82CBD0" : lean === "SELL" ? "#FF9A9C" : "#788C8F" }}>
+              {sym}
+            </span>
+          );
+        })}
+      </div>
+      <span className="text-[11px] text-[#A9BBBD]">Committee calls: grey hold, teal buy, red sell</span>
+    </div>
+  );
+}
+
 function PostCard({ p, featured = false }: { p: CasebookTeaser; featured?: boolean }) {
   const moves = p.symbols.filter((s) => p.decisions[s] && p.decisions[s] !== "HOLD");
   return (
@@ -16,13 +39,7 @@ function PostCard({ p, featured = false }: { p: CasebookTeaser; featured?: boole
       href={`/blog/${p.date}`}
       className={`glass-panel group flex h-full flex-col overflow-hidden transition-all duration-200 ease-glass hover:-translate-y-0.5 hover:border-border2 ${featured ? "md:flex-row" : ""}`}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element -- generated share PNG (/share/<date>), cached an hour */}
-      <img
-        src={`/share/${p.date}`}
-        alt=""
-        loading="lazy"
-        className={`aspect-[1200/630] w-full border-b border-border object-cover ${featured ? "md:w-[55%] md:border-b-0 md:border-r" : ""}`}
-      />
+      <Cover p={p} featured={featured} />
       <div className={`flex flex-1 flex-col p-sp5 ${featured ? "md:justify-center md:p-sp8" : ""}`}>
         <div className="mb-sp2 flex items-center gap-sp2 text-[10.5px] font-bold uppercase tracking-wide">
           <span className={KICKER_TONE[p.kicker]}>{p.kicker}</span>

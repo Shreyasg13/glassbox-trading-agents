@@ -174,6 +174,41 @@ def _rows(conn, stmt) -> List[Any]:
     return conn.execute(stmt).fetchall()
 
 
+_LOGINS = ("auth.login_success", "auth.oauth_login_success")
+
+
+def user_list(users: List[Dict[str, Any]], audit: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Every account, most recently active first. Only these fields leave the server: never password or key hashes."""
+    login: Dict[str, str] = {}
+    seen: Dict[str, str] = {}
+    action: Dict[str, str] = {}
+    for e in audit:
+        who, at = str(e.get("actor", "")).lower(), e.get("created_at", "")
+        if at > seen.get(who, ""):
+            seen[who], action[who] = at, e.get("action", "")
+        if e.get("action") in _LOGINS:
+            login[who] = max(login.get(who, ""), at)
+    rows = []
+    for u in users:
+        name = u.get("username", "")
+        key = name.lower()
+        created = u.get("created_at", "")
+        rows.append(
+            {
+                "username": name,
+                "email": u.get("email") or (u.get("digest") or {}).get("email") or (name if "@" in name else None),
+                "role": u.get("role", ""),
+                "created_at": created,
+                "last_login": login.get(key),
+                "last_active": max(seen.get(key, ""), created),
+                "last_action": action.get(key),
+                "api_keys": len(u.get("api_keys") or []),
+            }
+        )
+    rows.sort(key=lambda r: r["last_active"], reverse=True)
+    return {"total": len(rows), "users": rows}
+
+
 def summary(days: int = 30, users: Optional[List[Dict[str, Any]]] = None, now: Optional[datetime] = None) -> Dict[str, Any]:
     now = now or datetime.now(timezone.utc)
     today = now.strftime("%Y-%m-%d")

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { useAuth } from "@/lib/auth";
 import { GlassPanel } from "@/components/GlassPanel";
+import { AuthLayout } from "@/components/AuthLayout";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SocialSignIn } from "@/components/auth/SocialSignIn";
 import { PasswordField } from "@/components/auth/PasswordField";
@@ -47,22 +48,14 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen">
       <MarketingNav />
-      <div className="mx-auto flex max-w-[400px] flex-col justify-center px-sp5 py-sp10">
+      <AuthLayout>
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: [0.22, 0.68, 0, 1.2] }}
         className="mb-sp6 text-center"
       >
-        <div className="mb-sp4 inline-flex items-center gap-sp2 rounded-r4 border border-teal/20 bg-teal-dim px-sp3 py-1 text-[11px] font-semibold text-teal">
-          <span className="live-dot" />
-          AI Verification · Not AI Advice
-        </div>
-        <h1 className="text-[22px] font-extrabold leading-tight tracking-tight text-t1">
-          See the math.
-          <br />
-          <span className="text-teal">Trust the data.</span>
-        </h1>
+        <h1 className="text-[30px] leading-tight text-t1">Welcome back</h1>
       </motion.div>
 
       <motion.div
@@ -86,7 +79,7 @@ export default function LoginPage() {
                   </svg>
                 </span>
                 <input
-                  className="input pl-[34px] focus:shadow-teal"
+                  className="input !pl-[34px] focus:shadow-teal"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   autoFocus
@@ -111,9 +104,9 @@ export default function LoginPage() {
       </motion.div>
 
       <p className="mt-sp5 text-center text-[11.5px] text-t3">
-        Research tool, not investment advice · E&amp;O insured
+        Research tool, not investment advice
       </p>
-      </div>
+      </AuthLayout>
     </div>
   );
 }
