@@ -9,6 +9,8 @@ Every analyst summary goes through the A7 compliance filter; anything it flags o
 is withheld rather than published."""
 from __future__ import annotations
 
+import threading
+from collections import OrderedDict
 import logging
 import time
 from typing import Any, Dict, List, Optional
@@ -108,16 +110,39 @@ def _by_date() -> Dict[str, List[Dict[str, Any]]]:
     return days
 
 
-_posts_cache: Dict[str, Any] = {"at": 0.0, "key": None, "value": None}
+_posts_cache: OrderedDict = OrderedDict()
+_posts_lock = threading.Lock()
 
 
-def _teasers() -> List[Dict[str, Any]]:
-    """Every day as a feed card: the least routine thing that happened as the title, a quote as the excerpt.
-    Built without prices (no outcomes needed here) and cached like the feed."""
-    days = _by_date()
-    key = (sum(len(v) for v in days.values()), max(days, default=""))
-    if _posts_cache["value"] is not None and _posts_cache["key"] == key and time.monotonic() - _posts_cache["at"] < _FEED_TTL_S:
-        return _posts_cache["value"]
+def _page(limit: int, before: Optional[str]):
+    """Reuse individual days across overlapping pages, including after a new day arrives."""
+    rows = db.casebook_dates(limit + 1, before)
+    counts = dict(rows[:limit])
+    cursor = next(reversed(counts)) if len(rows) > limit else None
+    with _posts_lock:
+        now = time.monotonic()
+        missing = [d for d, count in counts.items() if d not in _posts_cache
+                   or _posts_cache[d][0] != count or now - _posts_cache[d][1] >= _FEED_TTL_S]
+        days: Dict[str, List[Dict[str, Any]]] = {}
+        for run in db.casebook_runs(missing):
+            if run.get("date") in missing and run.get("symbol"):
+                days.setdefault(run["date"], []).append(run)
+        for d in missing:
+            _posts_cache.pop(d, None)
+        for card in _teasers(days):
+            d = card["date"]
+            _posts_cache[d] = (counts[d], now, card)
+        result = []
+        for d in counts:
+            if d in _posts_cache:
+                result.append(_posts_cache[d][2])
+                _posts_cache.move_to_end(d)
+        while len(_posts_cache) > 240:
+            _posts_cache.popitem(last=False)
+        return result, cursor
+
+
+def _teasers(days: Dict[str, List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
     out = []
     for d in sorted(days, reverse=True):
         cases = [_case(r, None) for r in sorted(days[d], key=lambda r: r["symbol"])]
@@ -144,11 +169,10 @@ def _teasers() -> List[Dict[str, Any]]:
             "focus": over[0] if over else (debate["symbol"] if debate else None),
             "read_minutes": max(1, round(words / 230)),
         })
-    _posts_cache.update({"value": out, "key": key, "at": time.monotonic()})
     return out
 
 
-def posts(limit: int = 30) -> Dict[str, Any]:
+def posts(limit: int = 30, before: Optional[str] = None) -> Dict[str, Any]:
     """Newest first: one teaser per day for the blog index and the homepage. A day the editorial board's
     pick was published for (Admin -> Studio) carries that title, dek and tags instead of the template's."""
     from . import editorial  # editorial imports this module
@@ -159,11 +183,12 @@ def posts(limit: int = 30) -> Dict[str, Any]:
         log.exception("casebook: editorial picks unavailable")
         picks = {}
     out = []
-    for t in _teasers()[:limit]:
+    cards, cursor = _page(limit, before)
+    for t in cards:
         pick = picks.get(t["date"])
         out.append({**t, "title": pick["title"], "dek": pick["dek"], "tags": pick["tags"] or [], "editors_pick": (pick["promote"] or 0) >= 4}
                    if pick else {**t, "tags": [], "editors_pick": False})
-    return {"posts": out, "disclaimer": disclaimer.text()}
+    return {"posts": out, "next_before": cursor, "disclaimer": disclaimer.text()}
 
 
 def post(d: str) -> Optional[Dict[str, Any]]:
