@@ -29,7 +29,7 @@ export function PasswordField({
           </svg>
         </span>
         <input
-          className="input pl-[34px] pr-[38px] focus:shadow-teal"
+          className="input !pl-[34px] !pr-[38px] focus:shadow-teal"
           type={show ? "text" : "password"}
           value={value}
           onChange={(e) => onChange(e.target.value)}

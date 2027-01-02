@@ -19,7 +19,8 @@ Account sources, in the order authenticate() checks them:
    routers/oauth.py) -- also rows in the `users` table, distinguished by
    having oauth_provider/oauth_subject set and password_hash=None. Those
    accounts can never log in via the password form (authenticate() below
-   guards against that explicitly).
+   guards against that explicitly). Auth0 (app/auth0.py, off unless
+   configured) works the same way; see auth0_login.
 
 Tokens are signed with PyJWT (python-jose was dropped: 3.3.0 carries
 open CVEs -- algorithm confusion and a JWE decompression bomb -- and its
@@ -219,19 +220,22 @@ def signup(username: str, password: str) -> TokenPayload:
     if db.get_user_by_username(username) is not None:
         raise SignupError("That username is already taken")
 
-    row = db.create_user(
-        {
-            "username": username,
-            "username_lower": username.lower(),
-            "password_hash": _hash_password(password),
-            "role": "viewer",
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        }
-    )
+    try:
+        row = db.create_user(
+            {
+                "username": username,
+                "username_lower": username.lower(),
+                "password_hash": _hash_password(password),
+                "role": "viewer",
+                "created_at": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+    except db.UsernameTaken:
+        raise SignupError("That username is already taken") from None
     return TokenPayload(sub=row["username"], role=row["role"])
 
 
-def oauth_login(provider: str, subject: str, email: str) -> TokenPayload:
+def oauth_login(provider: str, subject: str, email: str, email_verified: bool = False) -> TokenPayload:
     """Finds or creates a user for a completed OAuth exchange (called
     from routers/oauth.py after the provider confirms the identity).
     Identity is keyed on (provider, subject) -- the provider's own
@@ -240,28 +244,66 @@ def oauth_login(provider: str, subject: str, email: str) -> TokenPayload:
     first login. Always role="viewer", same self-serve rule as password
     signup -- an OAuth login can never grant admin either."""
     row = db.get_user_by_oauth(provider, subject)
-    if row is not None:
-        return TokenPayload(sub=row["username"], role=row["role"])
+    if row is None:
+        row = _create_external_user(provider, subject, email, email_verified=email_verified)
+    elif row.get("email") != email or bool(row.get("email_verified")) != email_verified:
+        # Linking trusts this pair, so it follows what the provider says now, not what it once said.
+        db.update_user(row["id"], {"email": email, "email_verified": email_verified})
+    return TokenPayload(sub=row["username"], role=row["role"])
 
-    username = email
-    if username.lower() in RESERVED_USERNAMES or db.get_user_by_username(username) is not None:
-        # Extremely unlikely (a password-signup account already claimed
-        # this exact email as a username) -- disambiguate rather than
-        # silently take over or crash.
-        username = f"{email}+{provider}"
 
-    row = db.create_user(
-        {
-            "username": username,
-            "username_lower": username.lower(),
-            "password_hash": None,
-            "role": "viewer",
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "oauth_provider": provider,
-            "oauth_subject": subject,
-            "email": email,
-        }
-    )
+def _create_external_user(provider: str, subject: str, email: str, **extra: object) -> dict:
+    # The username is what our JWT identifies, so it must be unused: a password signup can claim
+    # any string, including "<email>" and "<email>+<provider>", and must not capture this login.
+    username, n = email, 0
+    while True:
+        if username.lower() not in RESERVED_USERNAMES and db.get_user_by_username(username) is None:
+            try:
+                return db.create_user(
+                    {
+                        "username": username,
+                        "username_lower": username.lower(),
+                        "password_hash": None,
+                        "role": "viewer",
+                        "created_at": datetime.now(timezone.utc).isoformat(),
+                        "oauth_provider": provider,
+                        "oauth_subject": subject,
+                        "email": email,
+                        **extra,
+                    }
+                )
+            except db.UsernameTaken:
+                # Lost a race. If it was to this same identity (double sign-in), use that account.
+                winner = db.get_user_by_oauth(provider, subject)
+                if winner is not None:
+                    return winner
+        n += 1
+        username = f"{email}+{provider}" if n == 1 else f"{email}+{provider}{n}"
+
+
+def auth0_login(subject: str, email: Optional[str]) -> Optional[TokenPayload]:
+    """Sign-in for a verified Auth0 token. `email` must be None unless Auth0 marked it verified.
+
+    Known subject -> that account. Otherwise a verified email is required: it links to the one account
+    whose address a sign-in provider verified (Google or Auth0, `email_verified` stored) and that has no
+    Auth0 subject yet -- a bound subject is never replaced -- or else creates a viewer. Password
+    accounts are never linked by email: their holder keeps the password, whoever owns the mailbox.
+    """
+    rows = db.list_users()
+    row = next((r for r in rows if r.get("auth0_subject") == subject), None)
+    if row is None:
+        if not email:
+            return None
+        matches = [
+            r for r in rows
+            if r.get("oauth_provider") in ("google", "auth0") and r.get("email_verified") is True
+            and (r.get("email") or "").lower() == email
+        ]
+        if len(matches) == 1 and not matches[0].get("auth0_subject") and db.claim_identity(f"auth0-link|{matches[0]['id']}", subject) == subject:
+            row = matches[0]
+            db.update_user(row["id"], {"auth0_subject": subject})
+        else:
+            row = _create_external_user("auth0", subject, email, auth0_subject=subject, email_verified=True)
     return TokenPayload(sub=row["username"], role=row["role"])
 
 
