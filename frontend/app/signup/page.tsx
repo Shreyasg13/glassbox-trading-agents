@@ -74,7 +74,7 @@ export default function SignupPage() {
                     </svg>
                   </span>
                   <input
-                    className="input pl-[34px] focus:shadow-teal"
+                    className="input !pl-[34px] focus:shadow-teal"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     autoFocus

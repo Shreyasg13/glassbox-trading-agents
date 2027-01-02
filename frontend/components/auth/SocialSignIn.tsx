@@ -67,7 +67,7 @@ export function SocialSignIn() {
 
       {auth0Enabled && (
         <button type="button" onClick={startAuth0Login} className="btn btn-ghost mb-sp4 w-full justify-center">
-          Continue with Auth0
+          Email me a sign-in code
         </button>
       )}
 
