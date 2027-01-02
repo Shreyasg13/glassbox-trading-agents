@@ -602,7 +602,7 @@ export default class Landing extends Component {
 <h3 style={{fontSize: "24px"}}>{"3. Check the numbers"}</h3>
 <p >{"Each figure is checked against a saved copy of its source, and the "}<a href={BASE + "/error-rate"}>{"error rate is public"}</a>{"."}</p>
 <p >
-<span className={"tag attn"}>{"Checking the written sentences is not live yet"}</span>
+{"Numbers in the written sentences are checked too, and the misses are counted there. What a sentence means is not checked."}
 </p>
 </li>
 </ol>

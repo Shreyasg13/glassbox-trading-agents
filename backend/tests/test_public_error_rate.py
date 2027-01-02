@@ -22,3 +22,13 @@ def test_counts_claims_not_checks_and_keeps_stale_separate():
 def test_no_data_has_no_rate():
     v = health.public_view([], date(2026, 9, 1), date(2026, 9, 2))
     assert v["error_rate"] is None and v["days"] == []
+
+
+def test_sentence_numbers_are_checked_against_what_the_analyst_was_given():
+    run = {"date": "2026-10-01", "context": "Last price 227.50, 5-day -1.2%", "agents": [
+        {"type": "llm", "ok": True, "summary": "At $227.50, down 1.2% over 7 days, with a P/E of 99.4."},
+        {"type": "deterministic", "ok": True, "summary": "made up 55.5"},
+        {"type": "llm", "ok": False, "summary": "made up 55.5"},
+    ]}
+    v = health.prose_view([run, {**run, "date": "2020-01-01"}], date(2026, 9, 1), date(2026, 12, 31))
+    assert v == {"runs": 1, "numbers_checked": 3, "numbers_not_found": 1}
