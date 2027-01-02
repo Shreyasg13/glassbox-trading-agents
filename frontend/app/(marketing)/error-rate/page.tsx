@@ -16,6 +16,7 @@ type ErrorRate = {
   runs_with_narrative_check: number;
   days: { date: string; checked: number; failed: number }[];
   failures_by_check: { check_type: string; failures: number }[];
+  sentences?: { runs: number; numbers_checked: number; numbers_not_found: number };
 };
 
 const pct = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(2)}%`);
@@ -43,7 +44,7 @@ export default function ErrorRatePage() {
             {[
               ["Error rate", pct(d.error_rate), `${num(d.claims_failed)} of ${num(d.claims_checked)} figures failed`],
               ["Out-of-date figures", num(d.claims_stale), "older than their freshness window; counted separately, not as errors"],
-              ["Written summaries checked", num(d.runs_with_narrative_check), `of ${num(d.runs_checked)} research runs`],
+              ["Report summaries checked", num(d.runs_with_narrative_check), `of ${num(d.runs_checked)} research runs`],
             ].map(([label, value, note]) => (
               <div key={label} className="glass-panel p-sp5">
                 <dt className="text-[13px] text-t3">{label}</dt>
@@ -52,6 +53,17 @@ export default function ErrorRatePage() {
               </div>
             ))}
           </dl>
+
+          {d.sentences && d.sentences.numbers_checked > 0 && (
+            <div className="glass-panel mt-sp4 p-sp5">
+              <h2 className="text-[18px] text-t1">Numbers in the written sentences</h2>
+              <p className="mt-sp2 text-[14px] text-t2">
+                <b>{num(d.sentences.numbers_not_found)} of {num(d.sentences.numbers_checked)}</b> numbers the AI analysts wrote
+                ({pct(d.sentences.numbers_not_found / d.sentences.numbers_checked)}) are not in the data they were given,
+                across {num(d.sentences.runs)} research runs. Nothing is removed; they are counted here.
+              </p>
+            </div>
+          )}
 
           {cleanRun > 1 && (
             <p className="mt-sp5 text-[16px] text-t1">
@@ -65,8 +77,8 @@ export default function ErrorRatePage() {
           <h2 className="mt-sp8 text-[22px] text-t1">What this does and does not cover</h2>
           <ul className="mt-sp3 list-disc pl-sp5 text-[14px] text-t2">
             <li>Covered: the numbers in each daily committee run{d.from ? `, ${d.from} to ${d.to}` : ""}.</li>
+            <li>Sentences: a number passes if the same figure is anywhere in the analyst&rsquo;s data, so a figure used for the wrong thing is not caught. Whole numbers up to 10 and years are skipped.</li>
             <li>Not covered: the opinions, the reasoning, and whether a buy or sell call turns out right.</li>
-            {d.runs_with_narrative_check === 0 && <li>Not covered yet: the written summaries. That check has not run on any stored research.</li>}
           </ul>
 
           {d.failures_by_check.length > 0 && (

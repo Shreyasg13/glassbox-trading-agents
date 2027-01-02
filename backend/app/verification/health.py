@@ -18,6 +18,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional
 from sqlalchemy import select
 
 from . import gate
+from ..scripts.baseline_discrepancy import numbers, unsupported
 from .. import db
 from ..migrated_tables import claims_table, verification_results_table
 
@@ -213,6 +214,23 @@ def public_view(rows: Iterable[Any], start: date, end: date) -> Dict[str, Any]:
     }
 
 
+def prose_view(runs: List[Dict[str, Any]], start: date, today: date) -> Dict[str, Any]:
+    """Numbers the AI analysts wrote in their sentences that are not in the data each was given. Counts only."""
+    checked = missing = reviewed = 0
+    for run in runs:
+        context = run.get("context")
+        if not context or not start.isoformat() <= str(run.get("date")) <= today.isoformat():
+            continue
+        texts = [a["summary"] for a in run.get("agents", []) if a.get("type") != "deterministic" and a.get("ok") and a.get("summary")]
+        if not texts:
+            continue
+        reviewed += 1
+        for text in texts:
+            checked += sum(1 for n in numbers(text) if not n.wording)
+            missing += len(unsupported(text, context))
+    return {"runs": reviewed, "numbers_checked": checked, "numbers_not_found": missing}
+
+
 def public_summary(today: date) -> Dict[str, Any]:
     """public_view over the last year of stored results."""
     start = today - timedelta(days=365)
@@ -220,4 +238,4 @@ def public_summary(today: date) -> Dict[str, Any]:
     with db.engine.connect() as conn:
         rows = conn.execute(select(vr.run_id, vr.claim_id, vr.check_type, vr.status)
                             .where(vr.run_id >= start.isoformat(), vr.run_id < (today + timedelta(days=1)).isoformat())).fetchall()
-    return public_view(rows, start, today)
+    return {**public_view(rows, start, today), "sentences": prose_view(db.list_all_committee_runs(), start, today)}
